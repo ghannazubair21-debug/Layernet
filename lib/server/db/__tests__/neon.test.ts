@@ -43,6 +43,34 @@ describe("Neon adapter", () => {
     await expect(getDatabase().query("SELECT 1")).rejects.toMatchObject({ name: "DatabaseUnavailableError" });
   });
 
+  it("on Vercel uses only LAYERNET_DATABASE_URL and refuses the owner login", async () => {
+    const { resolveDatabaseUrl } = await import("../neon");
+    const runtime = "postgresql://layernet_runtime:pw@ep-x-pooler.example.invalid/neondb";
+    const owner = "postgresql://neondb_owner:pw@ep-x-pooler.example.invalid/neondb";
+    for (const VERCEL_ENV of ["production", "preview"]) {
+      expect(resolveDatabaseUrl({ VERCEL_ENV, DATABASE_URL: owner, LAYERNET_DATABASE_URL: runtime })).toBe(runtime);
+      expect(() => resolveDatabaseUrl({ VERCEL_ENV, DATABASE_URL: owner })).toThrow(/LAYERNET_DATABASE_URL is not set/);
+      expect(() => resolveDatabaseUrl({ VERCEL_ENV, LAYERNET_DATABASE_URL: owner })).toThrow(/not the owner/);
+      expect(() => resolveDatabaseUrl({ VERCEL_ENV, LAYERNET_DATABASE_URL: "not a url" })).toThrow(/not a valid/);
+    }
+    expect(resolveDatabaseUrl({ DATABASE_URL: runtime })).toBe(runtime);
+    expect(resolveDatabaseUrl({ VERCEL_ENV: "development", DATABASE_URL: owner })).toBe(owner);
+  });
+
+  it("never puts connection details in the refusal message", async () => {
+    const { resolveDatabaseUrl } = await import("../neon");
+    const error = (() => {
+      try {
+        resolveDatabaseUrl({ VERCEL_ENV: "production", LAYERNET_DATABASE_URL: SECRET_URL.replace("user", "neondb_owner") });
+      } catch (e) {
+        return e as Error;
+      }
+    })();
+    expect(error?.name).toBe("DatabaseUnavailableError");
+    expect(error?.message).not.toContain("s3cret-password");
+    expect(error?.message).not.toContain("example-host");
+  });
+
   it("handles idle connection errors instead of crashing, and never logs connection details", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const { getDatabase } = await import("../neon");

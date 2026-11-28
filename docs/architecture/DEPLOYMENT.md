@@ -1,0 +1,128 @@
+# Deployment: switching Vercel to the restricted database login
+
+Status (2026-11-29): **prepared, not applied.** No Vercel setting has been changed. Public production stays NO-GO.
+
+## What production is today
+
+Checked read-only on 2026-11-29 (`vercel env ls`, `vercel inspect`, unauthenticated requests, and `scripts/check-deploy-env.mjs` on the pulled Production variables):
+
+- **Deploys:** every merge to `main` deploys to Production automatically through the Git integration. The Phase 3 merge (`c94606e`) is live at `https://layernet.vercel.app`.
+- **Who can reach it:**
+  - The `layernet.vercel.app` alias is public: pages return 200, and an API call without a session returns 401.
+  - Deployment-specific URLs redirect to Vercel sign-in.
+- **Database:**
+  - `DATABASE_URL` is managed by the Neon integration and uses the owner login (`neondb_owner`).
+  - It points at the same Neon database as local development, which holds the verified workspace records.
+  - Preview deployments use the same owner URL.
+- **Variables:**
+  - `LAYERNET_PSEUDONYM_KEY`: absent.
+  - `LAYERNET_ALLOWED_HOSTS`: absent. The request-origin guard runs before sign-in and before any database access, so every browser API request is refused with 403. **In practice, the live site cannot read or write records.**
+  - `GOOGLE_GENERATIVE_AI_API_KEY`: absent, so the assistant is off. A `GEMINI_API_KEY` exists, but the code does not read it.
+- **Sign-in:** Clerk keys are for the **development** instance (`pk_test_`), the same one as local.
+
+## Code change shipped with this runbook
+
+`lib/server/db/neon.ts` → `resolveDatabaseUrl()`. Its behaviour depends on where it runs.
+
+**On Vercel** (`VERCEL_ENV` is `production` or `preview`):
+- Deployments read **only** `LAYERNET_DATABASE_URL`.
+- There is no fallback to the integration's `DATABASE_URL`.
+- A missing value, an unparseable value, or the owner login fails closed with `DatabaseUnavailableError` (503).
+- The refusal message never includes connection details.
+
+**Locally and in tests:** behaviour is unchanged. `LAYERNET_DATABASE_URL` is used if set, otherwise `DATABASE_URL`.
+
+Why a separate variable: the Neon integration owns `DATABASE_URL` and may rewrite it. Overwriting it would be undone or would fight the integration, and a silent fallback to the owner is exactly the failure to prevent.
+
+Merging this change triggers a Production deploy. It changes nothing for users, because API requests are already refused today. After the deploy, a deployment would also refuse the owner login even if the origin guard were opened.
+
+## The switch (needs explicit approval, in this order)
+
+### 0. Restrict sign-ups first (owner, Clerk dashboard)
+
+Once the steps below are applied, anyone who can sign up at `layernet.vercel.app` gets their own admin workspace in the shared database.
+
+Before step 2, set the Clerk development instance to restricted sign-ups (an allowlist or invitations only), or accept that risk in writing.
+
+### 1. Check the plan against the real variables (read-only)
+
+Pull Production into a file **outside the repository**, check it, then delete the file:
+
+```powershell
+vercel env pull "$env:TEMP\layernet.env.prod" --environment=production --yes
+node scripts/check-deploy-env.mjs "$env:TEMP\layernet.env.prod" --compare .env.local
+Remove-Item "$env:TEMP\layernet.env.prod"
+```
+
+Today this reports three BLOCK lines: `LAYERNET_DATABASE_URL`, `LAYERNET_PSEUDONYM_KEY` and `LAYERNET_ALLOWED_HOSTS`.
+
+### 2. Set the three Production variables
+
+Each value goes to Vercel on stdin as a Secret and is never printed.
+
+```powershell
+node scripts/vercel-env-from-local.mjs DATABASE_URL LAYERNET_DATABASE_URL production
+node scripts/vercel-env-from-local.mjs LAYERNET_PSEUDONYM_KEY LAYERNET_PSEUDONYM_KEY production
+vercel env add LAYERNET_ALLOWED_HOSTS --environment production --value layernet.vercel.app --no-sensitive --yes
+```
+
+- **`LAYERNET_DATABASE_URL`** is the local `DATABASE_URL`, which is the pooled `layernet_runtime` login.
+- **`LAYERNET_PSEUDONYM_KEY`** must be **the same key as local**. Local and Production write to the same database, so a different key would give the same account two pseudonyms and break the behavioural baseline. Generating a new key here would be wrong.
+- **`LAYERNET_ALLOWED_HOSTS`** lists only the canonical public host. The other aliases stay behind Vercel sign-in and are not added.
+
+Preview is **not** changed: previews keep failing closed on the database. Opening previews too would need its own approval, and previews would then write to the same shared database.
+
+### 3. Re-run step 1
+
+Expect `Ready: nothing blocks` and one WARN for the Clerk development instance.
+
+Adding `--connect` also logs in as the runtime role and checks its privileges:
+- it is a member of `layernet_app`;
+- it is not elevated;
+- it owns 0 tables;
+- it has no DELETE on facts;
+- it has INSERT on facts.
+
+### 4. Redeploy Production
+
+New variables apply only to new deployments.
+
+```powershell
+vercel redeploy https://layernet.vercel.app --environment production
+```
+
+### 5. Verify on the live site
+
+1. Sign in at `https://layernet.vercel.app`.
+2. Open History. The 3 verified records (`VERIFY-*-2026-11-29-00x`) should appear.
+3. Analyze one new transaction with an `VERIFY-PROD-…` id and an account ID.
+4. Confirm in Neon, read-only:
+   - its `account_ref` starts with `hmac1:`;
+   - its `provenance.enteredBy` is your user;
+   - `current_user` for the app's sessions is `layernet_runtime`.
+5. Check the function logs for `[layernet:db]` errors.
+
+## Rollback
+
+Either path is fine, and both fail closed rather than falling back to the owner login:
+
+- **Remove the database access:**
+  ```powershell
+  vercel env rm LAYERNET_DATABASE_URL production --yes
+  ```
+  Then redeploy. Deployments return to "database unavailable" (503).
+- **Instant rollback:**
+  ```powershell
+  vercel rollback
+  ```
+  This returns to the previous Production deployment, which also has no API access.
+
+Records written while the switch is live stay in the database. Removing them is not part of a rollback; it needs the owner-defined deletion path (see DATABASE.md, Not done).
+
+## Still blocking public production (not addressed by this switch)
+
+- **Clerk production instance:** it needs a custom domain, which Clerk does not allow on `*.vercel.app`. A domain may cost money, so this is the owner's decision.
+- **D5 retention:** OPEN.
+- **Owner credentials in Production:** the integration's owner `DATABASE_URL` is still present in the Production environment. The code does not read it, but a code-execution bug could. Removing it from Production, or limiting which environments the integration writes to, is a later hardening step for the owner to decide.
+- **Assistant:** stays off in deployments until Phase 4 (D7) is verified.
+- **Automatic deploys:** a merge to `main` deploys Production immediately. If merges should not go live automatically, that is a Vercel project setting for the owner to change.
