@@ -19,6 +19,9 @@ import {
 } from "@/lib/server/chatErrors";
 import { withStallRetry } from "@/lib/server/chatStream";
 import { checkRequestOrigin } from "@/lib/server/requestGuard";
+import { authorizeRequest } from "@/lib/server/auth/requestAccess";
+import { getDatabase } from "@/lib/server/db/neon";
+import { CHAT_POLICY, enforceLimits } from "@/lib/server/limits/policies";
 import type { ChatMessageMetadata } from "@/lib/chatOutcome";
 import {
   AI_SYSTEM_PROMPT,
@@ -34,12 +37,19 @@ const CHAT_TIMEOUT_MS = 25_000;
 export async function GET(request: Request) {
   const guard = checkRequestOrigin(request);
   if (!guard.ok) return Response.json({ error: guard.error }, { status: guard.status });
+  const authorized = await authorizeRequest(request, "transaction.read");
+  if (!authorized.ok) return authorized.response;
   return Response.json({ configured: Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY) });
 }
 
 export async function POST(request: Request) {
   const guard = checkRequestOrigin(request);
   if (!guard.ok) return Response.json({ error: guard.error }, { status: guard.status });
+
+  // Signed-in user with the ai.assist permission in the selected workspace.
+  const authorized = await authorizeRequest(request, "ai.assist");
+  if (!authorized.ok) return authorized.response;
+  const { principal } = authorized;
 
   const parsedBody = await readBoundedJson(request, MAX_CHAT_REQUEST_BYTES);
   if (!parsedBody.ok) {
@@ -55,13 +65,28 @@ export async function POST(request: Request) {
     return Response.json({ error: "Gemini API key is not configured." }, { status: 503 });
   }
 
-  const releaseSlot = acquireChatSlot();
-  if (!releaseSlot) {
+  // Shared limits across all instances (per user, per workspace, concurrency).
+  // Skipped only in the dev-server test bypass, which has no session or database.
+  let releaseShared: () => Promise<void> = async () => undefined;
+  if (principal.access) {
+    const limits = await enforceLimits(getDatabase(), CHAT_POLICY, principal);
+    if (!limits.ok) return limits.response;
+    releaseShared = limits.release;
+  }
+
+  // Process-local gate kept as an extra safeguard for this instance only.
+  const releaseLocal = acquireChatSlot();
+  if (!releaseLocal) {
+    void releaseShared();
     return Response.json(
       { error: "Chat service is busy. Retry shortly." },
       { status: 429, headers: { "Retry-After": "5" } },
     );
   }
+  const releaseSlot = () => {
+    releaseLocal();
+    void releaseShared().catch(() => undefined);
+  };
 
   const abortController = new AbortController();
   let timedOut = false;

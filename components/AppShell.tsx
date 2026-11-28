@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import AIChat from "@/components/AIChat";
+import AccountControl from "@/components/AccountControl";
 import { DEV_LABS_ENABLED } from "@/lib/devLabs";
 import {
   readThemeMode,
@@ -108,11 +109,13 @@ function ThemeControl() {
 function SidebarContent({
   pathname,
   compact,
+  authEnabled,
   onNavigate,
   onOpenAssistant,
 }: {
   pathname: string;
   compact: boolean;
+  authEnabled: boolean;
   onNavigate?: () => void;
   onOpenAssistant: () => void;
 }) {
@@ -203,6 +206,7 @@ function SidebarContent({
       </nav>
 
       <div className={cn("space-y-3 border-t border-white/10 px-3 py-4", compact && "px-2")}>
+        {authEnabled && <AccountControl compact={compact} />}
         {!compact && <ThemeControl />}
         {!compact && (
           <p className="flex items-center gap-2 px-1 text-[11px] text-[var(--sidebar-text)]">
@@ -263,7 +267,7 @@ function useFocusTrap(active: boolean, onClose: () => void) {
   return ref;
 }
 
-export default function AppShell({ children }: { children: React.ReactNode }) {
+export default function AppShell({ children, authEnabled = false }: { children: React.ReactNode; authEnabled?: boolean }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
@@ -307,10 +311,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {/* Desktop / tablet sidebar — full height from the very top */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-16 bg-[var(--sidebar)] md:block lg:w-60">
         <div className="hidden h-full lg:block">
-          <SidebarContent pathname={pathname} compact={false} onOpenAssistant={openAssistant} />
+          <SidebarContent pathname={pathname} compact={false} authEnabled={authEnabled} onOpenAssistant={openAssistant} />
         </div>
         <div className="h-full lg:hidden">
-          <SidebarContent pathname={pathname} compact onOpenAssistant={openAssistant} />
+          <SidebarContent pathname={pathname} compact authEnabled={authEnabled} onOpenAssistant={openAssistant} />
         </div>
       </aside>
 
@@ -357,7 +361,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             >
               <X aria-hidden="true" className="size-4" />
             </button>
-            <SidebarContent pathname={pathname} compact={false} onNavigate={closeMobile} onOpenAssistant={openAssistant} />
+            <SidebarContent pathname={pathname} compact={false} authEnabled={authEnabled} onNavigate={closeMobile} onOpenAssistant={openAssistant} />
           </div>
         </div>
       )}

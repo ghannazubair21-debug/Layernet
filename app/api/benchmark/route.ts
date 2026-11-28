@@ -2,6 +2,10 @@ import { spawn } from "node:child_process";
 import { acquireBenchmarkSlot } from "@/lib/server/benchmarkSlot";
 import { readBoundedJson } from "@/lib/server/readJsonBody";
 import { checkRequestOrigin } from "@/lib/server/requestGuard";
+import { authorizeRequest } from "@/lib/server/auth/requestAccess";
+import { getDatabase } from "@/lib/server/db/neon";
+import { BENCHMARK_POLICY, enforceLimits } from "@/lib/server/limits/policies";
+import type { Permission } from "@/lib/domain/contracts";
 import type { BenchmarkMetrics, BenchmarkSuccess } from "@/lib/benchmark";
 
 /**
@@ -27,6 +31,18 @@ type FailureKind = "input" | "model" | "internal" | "timeout";
 
 function failure(kind: FailureKind, error: string, status: number): Response {
   return Response.json({ ok: false, error_kind: kind, error }, { status });
+}
+
+/** Re-shapes a denial (401/403/429/503) into this route's error envelope, keeping status and headers. */
+async function asBenchmarkFailure(denied: Response): Promise<Response> {
+  const { error } = (await denied.json().catch(() => ({}))) as { error?: string };
+  const body = { ok: false, error_kind: denied.status < 500 && denied.status !== 429 ? "input" : "internal", error: error ?? "Request denied." };
+  return Response.json(body, { status: denied.status, headers: denied.headers });
+}
+
+async function authorize(request: Request, permission: Permission) {
+  const result = await authorizeRequest(request, permission);
+  return result.ok ? result : { ok: false as const, response: await asBenchmarkFailure(result.response) };
 }
 
 function childProcessEnvironment(): NodeJS.ProcessEnv {
@@ -175,6 +191,8 @@ export function HEAD(): Response {
 export async function GET(request: Request): Promise<Response> {
   const guard = checkRequestOrigin(request);
   if (!guard.ok) return failure("input", guard.error, guard.status);
+  const authorized = await authorize(request, "transaction.read");
+  if (!authorized.ok) return authorized.response;
 
   const probe = [
     "import json, os",
@@ -266,15 +284,38 @@ export async function POST(request: Request): Promise<Response> {
   const guard = checkRequestOrigin(request);
   if (!guard.ok) return failure("input", guard.error, guard.status);
 
+  // Signed-in user allowed to create assessments (model scoring) in this workspace.
+  const authorized = await authorize(request, "assessment.create");
+  if (!authorized.ok) return authorized.response;
+  const { principal } = authorized;
+
+  // Shared limits across all instances, before reading the upload.
+  // Skipped only in the dev-server test bypass, which has no session or database.
+  let releaseShared: () => Promise<void> = async () => undefined;
+  if (principal.access) {
+    const limits = await enforceLimits(getDatabase(), BENCHMARK_POLICY, principal);
+    if (!limits.ok) return asBenchmarkFailure(limits.response);
+    releaseShared = limits.release;
+  }
+
   // Acquire capacity before reading so concurrent uploads cannot all consume
-  // their body-memory budget while waiting for the Python slot.
-  const releaseSlot = acquireBenchmarkSlot();
-  if (!releaseSlot) {
+  // their body-memory budget while waiting for the Python slot. This
+  // process-local gate is an extra safeguard for this instance only.
+  const releaseLocal = acquireBenchmarkSlot();
+  if (!releaseLocal) {
+    void releaseShared().catch(() => undefined);
     return Response.json(
       { ok: false, error_kind: "internal", error: "Benchmark runtime is busy. Retry shortly." },
       { status: 429, headers: { "Retry-After": "5" } },
     );
   }
+  let released = false;
+  const releaseSlot = () => {
+    if (released) return;
+    released = true;
+    releaseLocal();
+    void releaseShared().catch(() => undefined);
+  };
 
   let parsedBody: Awaited<ReturnType<typeof readBoundedJson>>;
   try {
