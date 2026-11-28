@@ -5,9 +5,10 @@ import { RotateCcw, ScanSearch } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import Panel from "@/components/Panel";
 import ScoreIndicator from "@/components/ScoreIndicator";
-import { transactionService } from "@/lib/transactionService";
+import { DuplicateTransactionError, RecordsApiError } from "@/lib/records/serverRecords";
+import { useTransactionStore } from "@/lib/records/transactionStore";
 import { DEFAULT_CURRENCY, SELECTABLE_CURRENCIES, formatAmount, type SelectableCurrency } from "@/lib/currency";
-import type { AnalysisResult, Transaction, TransactionRecord } from "@/lib/types";
+import type { AnalysisResult, TransactionRecord } from "@/lib/types";
 
 function currentLocalDateTimeInput() {
   const now = new Date();
@@ -62,6 +63,7 @@ function Field({
 }
 
 export default function Page() {
+  const store = useTransactionStore();
   const [id, setId] = useState("");
   const [accountId, setAccountId] = useState("");
   const [amount, setAmount] = useState<number | "">("");
@@ -78,6 +80,7 @@ export default function Page() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saveMessage, setSaveMessage] = useState("");
   const [submitError, setSubmitError] = useState("");
+  const [notices, setNotices] = useState<string[]>([]);
   const submissionGuardRef = useRef(false);
   const resultRef = useRef<HTMLDivElement>(null);
 
@@ -107,6 +110,8 @@ export default function Page() {
     submissionGuardRef.current = true;
     setLoading(true);
     setSubmitError("");
+    setSaveMessage("");
+    setNotices([]);
     try {
       const payload: TransactionRecord = {
         transactionId: id.trim(),
@@ -119,26 +124,34 @@ export default function Page() {
         ...(deviceId.trim() ? { deviceId: deviceId.trim() } : {}),
         timestamp: new Date(timestamp).toISOString(),
       };
-      const res = await transactionService.analyze(payload);
-      const savedTransaction: Transaction = {
-        ...payload,
-        riskScore: res.riskScore,
-        risk: res.risk,
-        status: res.decision === "Clear" ? "Cleared" : res.decision === "Review" ? "Reviewed" : "Flagged",
-      };
-
-      await transactionService.save(savedTransaction);
+      const saved = await store.analyzeAndSave(payload);
       setResultCurrency(currency);
-      setResult(res);
-      setSaveMessage("Transaction analyzed and saved to History.");
+      setResult(saved.analysis);
+      setNotices(saved.notices);
+      setSaveMessage(
+        store.mode === "server"
+          ? "Transaction scored on the server and saved to your workspace."
+          : "Transaction analyzed and saved to History.",
+      );
       window.requestAnimationFrame(() => {
         const node = resultRef.current;
         if (node && typeof node.scrollIntoView === "function") {
           node.scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
       });
-    } catch {
-      setSubmitError("Analysis could not be saved. Check the transaction details and available browser storage, then try again.");
+    } catch (error) {
+      if (error instanceof DuplicateTransactionError) {
+        setErrors({ id: "This transaction ID is already saved in this workspace. Saved records are never overwritten." });
+        document.getElementById(FIELD_IDS.id)?.focus();
+      } else if (error instanceof RecordsApiError) {
+        setSubmitError(error.message);
+      } else {
+        setSubmitError(
+          store.mode === "server"
+            ? "The transaction could not be saved. Check your connection and try again."
+            : "Analysis could not be saved. Check the transaction details and available browser storage, then try again.",
+        );
+      }
     } finally {
       submissionGuardRef.current = false;
       setLoading(false);
@@ -160,6 +173,7 @@ export default function Page() {
     setResult(null);
     setSaveMessage("");
     setSubmitError("");
+    setNotices([]);
     setLoading(false);
   };
 
@@ -378,7 +392,11 @@ export default function Page() {
                   <div className="border-t border-[var(--border)] px-4 py-3">
                     <p className="text-sm text-[var(--muted-text)]">
                       {result.behavioralBaseline.accountId
-                        ? `${result.behavioralBaseline.historicalTransactionCount} earlier transaction(s) for account ${result.behavioralBaseline.accountId}.`
+                        ? `${result.behavioralBaseline.historicalTransactionCount} earlier transaction(s) for ${
+                            result.behavioralBaseline.accountId.startsWith("hmac1:")
+                              ? "this account (matched by its pseudonymised reference)"
+                              : `account ${result.behavioralBaseline.accountId}`
+                          }.`
                         : "No account ID was supplied, so personal history and account velocity are unavailable."}
                     </p>
                     <ul className="mt-2 space-y-1 text-sm text-[var(--muted-text)]">
@@ -405,7 +423,6 @@ export default function Page() {
                   <p className="mt-1 text-sm text-[var(--text)]">{result.recommendation}</p>
                 </div>
 
-                <p className="text-sm font-semibold text-[var(--success)]">{saveMessage}</p>
 
                 <details className="rounded-lg border border-[var(--border)] bg-[var(--surface)]">
                   <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-[var(--text)]">Explanation</summary>
@@ -422,6 +439,16 @@ export default function Page() {
                 </p>
               </div>
             )}
+            {saveMessage ? (
+              <p role="status" className="mt-4 text-sm font-semibold text-[var(--success)]">{saveMessage}</p>
+            ) : null}
+            {notices.length > 0 ? (
+              <ul role="status" className="mt-2 space-y-1 rounded-lg border border-[var(--warning)]/40 bg-[var(--warning-tint)] px-4 py-3 text-sm text-[var(--text)]">
+                {notices.map((notice) => (
+                  <li key={notice}>{notice}</li>
+                ))}
+              </ul>
+            ) : null}
             {submitError ? (
               <p role="alert" className="mt-4 rounded-lg bg-[var(--danger-tint)] px-4 py-3 text-sm text-[var(--danger)]">
                 {submitError}

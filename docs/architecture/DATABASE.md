@@ -162,3 +162,41 @@ How `POST /api/transactions` behaves:
 - The currency is required and kept as entered; there is no FX conversion.
 
 The UI still uses browser-local history. Wiring it to these APIs, and the legacy import, are Phase 3.
+
+## Update — 2026-11-29 (Phase 3: the UI uses the workspace records)
+
+### Where history lives
+- **Signed in (Clerk configured):** the workspace records APIs are the source of truth. `app/layout.tsx` sets `RecordsModeProvider mode="server"`.
+  - Analysis posts to `POST /api/transactions`.
+  - History, Dashboard, Analytics, Health and the shell read `GET /api/transactions` (latest 500).
+- **Dev-only E2E bypass (no Clerk):** browser storage, exactly as before (`mode="local"`), so the Playwright suite keeps testing the UI without a database.
+- A `401` is retried once after 1.2 s, because Clerk refreshes its short-lived session token in the background. A real sign-out still shows "Your session has ended".
+
+### Behavioural context is computed on the server
+- `POST /api/transactions` returns `analysis`: the rules result plus baseline features from earlier transactions of the same account in the same workspace (`lib/server/transactions/analysis.ts`, `listPriorFactsForAccount`).
+- Accounts are matched by pseudonym, so the browser never needs the key, and no endpoint hands out a pseudonym for an arbitrary value.
+- The stored score is unaffected: the baseline is display context only, as before.
+
+### Legacy import (DATA_CONTRACT_v1 §6.4) — implemented
+- **UI:** Settings → "Browser history on this device":
+  - read-only preview: counts of already-saved, unknown-currency and with-ID records, plus the first rows;
+  - an explicit "Import N record(s)" confirmation;
+  - a summary of imported, skipped and rejected records, with reasons.
+- **Server:** `POST /api/imports/legacy` (admin, `data.import`), at most 200 records and 512 KB per request; the UI sends batches of 200. Each request is one batch:
+  - records are validated with the local-history decoder;
+  - account and device IDs are pseudonymized before mapping, and the raw values are never stored;
+  - records are mapped by `mapLegacyLocalRecord`: `unrecorded-legacy`, `assessedAt: null`, `inputSha256: null`, and a missing currency becomes `null`;
+  - existing source IDs are skipped, never overwritten;
+  - facts, assessments and one `data.imported` audit event with the counts are written in one transaction.
+- The browser copy is never changed by the import. "Clear this browser's copy" is a separate, confirmed action, and it does not touch workspace records.
+
+### Verified 2026-11-29 (local dev server, real Clerk session, Neon as `layernet_runtime`)
+- **Analysis form:** saved `VERIFY-UI-2026-11-29-002`. The server matched the earlier `VERIFY-RUNTIME-…-001` by account pseudonym (1 prior transaction, PKR 9,800.50 in 24 h).
+- **Import:** 2 synthetic local records → imported 1 (`VERIFY-LEGACY-2026-11-29-003`: currency `null`, legacy score 61 "Review"), skipped 1 duplicate. One `data.imported` audit event. 0 raw IDs stored.
+- **Browser copy:** cleared afterwards through the UI; the workspace still has 3 records.
+
+### Not done
+- **Batch rollback** (delete by `importBatchId`, admin-only and audited as `data.deleted`) is not implemented. The runtime role cannot delete facts by design, so it needs an owner-defined, audited path.
+- **Cases UI:** the APIs exist, but there is no screen yet.
+- **Workspace switching:** requests use the default (oldest) workspace; there is no switcher yet.
+- **List limit:** History and the analytics read at most the latest 500 records; there is no pagination yet.

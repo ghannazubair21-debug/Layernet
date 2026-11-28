@@ -242,6 +242,30 @@ export async function insertTransactionFact(db: Database, input: TransactionFact
   return { status: "duplicate", existingId: String(existing.rows[0]?.id) };
 }
 
+/**
+ * Facts of one (pseudonymized) account in a workspace that happened before
+ * `before`, oldest first, for behavioural baselines. Bounded, so a very busy
+ * account cannot make one request scan unbounded history.
+ */
+export async function listPriorFactsForAccount(
+  db: Database,
+  workspaceId: string,
+  accountRef: string,
+  before: string,
+  limit = 1000,
+): Promise<TransactionFact[]> {
+  const { rows } = await db.query(
+    `SELECT * FROM (
+       SELECT * FROM transaction_facts
+       WHERE workspace_id = $1 AND account_ref = $2 AND event_time < $3
+       ORDER BY event_time DESC, id
+       LIMIT $4
+     ) recent ORDER BY event_time, id`,
+    [workspaceId, accountRef, before, Math.min(Math.max(Math.trunc(limit), 1), 1000)],
+  );
+  return rows.map(toTransactionFact);
+}
+
 export async function getTransactionFact(db: Database, workspaceId: string, id: string): Promise<TransactionFact | null> {
   const { rows } = await db.query(
     "SELECT * FROM transaction_facts WHERE workspace_id = $1 AND id = $2",

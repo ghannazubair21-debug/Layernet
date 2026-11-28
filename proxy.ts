@@ -22,7 +22,7 @@ const clerkGate = clerkMiddleware(async (auth, request) => {
   if (isApiRoute(request)) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
-  return session.redirectToSignIn({ returnBackUrl: request.url });
+  return session.redirectToSignIn({ returnBackUrl: browserFacingUrl(request) });
 }, { signInUrl: "/sign-in", signUpUrl: "/sign-up" });
 
 function failClosed(request: NextRequest) {
@@ -41,6 +41,23 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
   }
   if (mode === "unconfigured") return failClosed(request);
   return Promise.resolve(clerkGate(request, event)).then((response) => keepSelfRewriteInternal(request, response));
+}
+
+/**
+ * The URL the browser actually used, for "return here after sign-in". The dev
+ * and start scripts bind 127.0.0.1, but Next hands the proxy `localhost` URLs;
+ * returning a 127.0.0.1 visitor to localhost would lose the session cookie
+ * (cookies are per host) and loop through sign-in. Only a swap between two
+ * loopback names is made, so a request's Host header can never redirect
+ * anyone to another site.
+ */
+export function browserFacingUrl(request: NextRequest): string {
+  const host = request.headers.get("host");
+  const url = new URL(request.url);
+  if (host && host !== url.host && isLoopbackHost(url.host) && isLoopbackHost(host)) {
+    return new URL(`${url.pathname}${url.search}`, `${url.protocol}//${host}`).toString();
+  }
+  return request.url;
 }
 
 /**

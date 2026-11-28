@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { NextRequest, NextResponse } from "next/server";
 import { describe, expect, it } from "vitest";
-import { keepSelfRewriteInternal } from "@/proxy";
+import { browserFacingUrl, keepSelfRewriteInternal } from "@/proxy";
 
 const request = (url: string) => new NextRequest(url);
 const rewriteTo = (url: string) => {
@@ -37,5 +37,18 @@ describe("keepSelfRewriteInternal", () => {
     const redirect = NextResponse.redirect("http://localhost:3000/sign-in");
     expect(keepSelfRewriteInternal(request("http://localhost:3000/a"), redirect)).toBe(redirect);
     expect(keepSelfRewriteInternal(request("http://localhost:3000/a"), undefined)).toBeUndefined();
+  });
+});
+
+describe("browserFacingUrl", () => {
+  const withHost = (url: string, host: string) => new NextRequest(url, { headers: { host } });
+
+  it("returns a 127.0.0.1 visitor to 127.0.0.1, keeping path and query", () => {
+    expect(browserFacingUrl(withHost("http://localhost:3000/settings?tab=data", "127.0.0.1:3000"))).toBe("http://127.0.0.1:3000/settings?tab=data");
+  });
+
+  it("never follows a non-loopback Host header", () => {
+    expect(browserFacingUrl(withHost("http://localhost:3000/settings", "evil.example"))).toBe("http://localhost:3000/settings");
+    expect(browserFacingUrl(withHost("https://app.example/settings", "127.0.0.1:3000"))).toBe("https://app.example/settings");
   });
 });

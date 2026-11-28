@@ -1,18 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DEV_LABS_ENABLED } from "@/lib/devLabs";
 import Link from "next/link";
 import { Bot, Database, FlaskConical, Palette, Trash2 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import Panel from "@/components/Panel";
 import ThemeSettings from "@/components/ThemeSettings";
+import LegacyImportPanel from "@/components/LegacyImportPanel";
+import { SERVER_LIST_LIMIT } from "@/lib/records/serverRecords";
 import { useStoredTransactions } from "@/lib/useStoredTransactions";
 import { transactionService } from "@/lib/transactionService";
 import { GEMINI_MODEL_ID } from "@/lib/ai-config";
 
 export default function SettingsPage() {
-  const { transactions, isLoading, loadError } = useStoredTransactions();
+  const { transactions, isLoading, loadError, mode } = useStoredTransactions();
+  const savedIds = useMemo(() => new Set(transactions.map((transaction) => transaction.transactionId)), [transactions]);
   const [confirming, setConfirming] = useState(false);
   const [cleared, setCleared] = useState(false);
   const [clearError, setClearError] = useState("");
@@ -49,10 +52,14 @@ export default function SettingsPage() {
       <PageHeader
         eyebrow="System"
         title="Settings"
-        subtitle="Appearance, local data, and integration scope. Preferences persist in this browser."
+        subtitle={
+          mode === "server"
+            ? "Appearance, saved records, and integration scope. Appearance preferences persist in this browser."
+            : "Appearance, local data, and integration scope. Preferences persist in this browser."
+        }
       />
 
-      {loadError ? <p role="alert" className="rounded-lg border border-[var(--warning)]/40 bg-[var(--warning-tint)] px-4 py-3 text-sm text-[var(--text)]">{loadError} You can clear the unreadable local store below; no records will be silently replaced.</p> : null}
+      {loadError && mode === "local" ? <p role="alert" className="rounded-lg border border-[var(--warning)]/40 bg-[var(--warning-tint)] px-4 py-3 text-sm text-[var(--text)]">{loadError} You can clear the unreadable local store below; no records will be silently replaced.</p> : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Appearance" className="ln-enter">
@@ -63,55 +70,82 @@ export default function SettingsPage() {
           <ThemeSettings />
         </Panel>
 
-        <Panel title="Data & privacy" className="ln-enter">
-          <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[var(--rose-tint)] text-[var(--primary)]">
-              <Database aria-hidden="true" className="size-5" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm text-[var(--text)]">
-                <span className="ln-data font-semibold">{isLoading ? "…" : loadError ? "Unavailable" : transactions.length}</span> analyzed records
-                are stored in this browser only. Nothing is sent to a server except benchmark CSV uploads and AI chat
-                messages you explicitly submit.
-              </p>
-              {cleared ? (
-                <p role="status" className="mt-3 text-sm font-medium text-[var(--success)]">
-                  Local vault cleared.
-                </p>
-              ) : confirming ? (
-                <div className="mt-3 rounded-lg bg-[var(--danger-tint)] p-3">
-                  <p className="text-sm text-[var(--danger)]">
-                    {loadError
-                      ? "The saved records could not be read. Delete the local transaction store? This cannot be undone."
-                      : `Delete all ${transactions.length} saved records? This cannot be undone.`}
+        {mode === "server" ? (
+          <Panel title="Data & privacy" className="ln-enter">
+            <div className="flex items-start gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[var(--rose-tint)] text-[var(--primary)]">
+                <Database aria-hidden="true" className="size-5" />
+              </span>
+              <div className="min-w-0 space-y-2">
+                {loadError ? (
+                  <p role="alert" className="text-sm text-[var(--danger)]">{loadError}</p>
+                ) : (
+                  <p className="text-sm text-[var(--text)]">
+                    <span className="ln-data font-semibold">
+                      {isLoading ? "…" : transactions.length >= SERVER_LIST_LIMIT ? `${SERVER_LIST_LIMIT}+` : transactions.length}
+                    </span>{" "}
+                    analyzed records are saved in your workspace.
                   </p>
-                  {clearError ? <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{clearError}</p> : null}
-                  <div className="mt-2.5 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void handleClear()}
-                      className="rounded-lg bg-[var(--danger)] px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
-                    >
-                      Yes, clear everything
-                    </button>
-                    <button type="button" onClick={() => setConfirming(false)} className="layernet-button px-3 py-1.5 text-xs">
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  disabled={isLoading || (transactions.length === 0 && !loadError)}
-                  onClick={() => setConfirming(true)}
-                  className="layernet-button mt-3 px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <Trash2 aria-hidden="true" className="size-4 text-[var(--danger)]" /> Clear local vault
-                </button>
-              )}
+                )}
+                <p className="text-xs text-[var(--muted-text)]">
+                  Saved records are scored on the server and cannot be edited or deleted from the app; each one keeps its
+                  original score. Account and device IDs are stored only as pseudonyms. AI chat messages are sent to Gemini
+                  only when you submit them, and are not stored.
+                </p>
+              </div>
             </div>
-          </div>
-        </Panel>
+          </Panel>
+        ) : (
+          <Panel title="Data & privacy" className="ln-enter">
+            <div className="flex items-start gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[var(--rose-tint)] text-[var(--primary)]">
+                <Database aria-hidden="true" className="size-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm text-[var(--text)]">
+                  <span className="ln-data font-semibold">{isLoading ? "…" : loadError ? "Unavailable" : transactions.length}</span> analyzed records
+                  are stored in this browser only. Nothing is sent to a server except benchmark CSV uploads and AI chat
+                  messages you explicitly submit.
+                </p>
+                {cleared ? (
+                  <p role="status" className="mt-3 text-sm font-medium text-[var(--success)]">
+                    Local vault cleared.
+                  </p>
+                ) : confirming ? (
+                  <div className="mt-3 rounded-lg bg-[var(--danger-tint)] p-3">
+                    <p className="text-sm text-[var(--danger)]">
+                      {loadError
+                        ? "The saved records could not be read. Delete the local transaction store? This cannot be undone."
+                        : `Delete all ${transactions.length} saved records? This cannot be undone.`}
+                    </p>
+                    {clearError ? <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{clearError}</p> : null}
+                    <div className="mt-2.5 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleClear()}
+                        className="rounded-lg bg-[var(--danger)] px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
+                      >
+                        Yes, clear everything
+                      </button>
+                      <button type="button" onClick={() => setConfirming(false)} className="layernet-button px-3 py-1.5 text-xs">
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isLoading || (transactions.length === 0 && !loadError)}
+                    onClick={() => setConfirming(true)}
+                    className="layernet-button mt-3 px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Trash2 aria-hidden="true" className="size-4 text-[var(--danger)]" /> Clear local vault
+                  </button>
+                )}
+              </div>
+            </div>
+          </Panel>
+        )}
 
         <Panel title="AI assistant" className="ln-enter">
           <div className="flex items-start gap-3">
@@ -150,6 +184,12 @@ export default function SettingsPage() {
           </div>
         </Panel>
       </div>
+
+      {mode === "server" ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <LegacyImportPanel savedTransactionIds={savedIds} />
+        </div>
+      ) : null}
 
       {DEV_LABS_ENABLED ? (
         <Panel title="Component lab" className="ln-enter">
