@@ -9,10 +9,42 @@ import { DatabaseUnavailableError, type Database, type Row } from "./database";
  */
 let pool: Pool | null = null;
 
+/** The Neon integration's default owner login; a deployment must never serve requests as it. */
+const OWNER_LOGINS = new Set(["neondb_owner"]);
+
+/**
+ * The connection string request handlers use.
+ *
+ * On Vercel (Production and Preview) the Neon integration manages
+ * DATABASE_URL and points it at the owner login, so deployments read only
+ * LAYERNET_DATABASE_URL, which must hold the restricted runtime login. There
+ * is no fallback: a deployment without it, or with an owner login in it,
+ * fails closed (503) instead of running with owner privileges. Local
+ * development and tests keep using DATABASE_URL.
+ */
+export function resolveDatabaseUrl(env: Readonly<Record<string, string | undefined>> = process.env): string {
+  const deployed = env.VERCEL_ENV === "production" || env.VERCEL_ENV === "preview";
+  const connectionString = deployed ? env.LAYERNET_DATABASE_URL : env.LAYERNET_DATABASE_URL || env.DATABASE_URL;
+  if (!connectionString) {
+    throw new DatabaseUnavailableError(deployed ? "LAYERNET_DATABASE_URL is not set for this deployment." : "DATABASE_URL is not set.");
+  }
+  if (deployed) {
+    let login: string;
+    try {
+      login = decodeURIComponent(new URL(connectionString).username);
+    } catch {
+      throw new DatabaseUnavailableError("LAYERNET_DATABASE_URL is not a valid connection string.");
+    }
+    if (!login || OWNER_LOGINS.has(login)) {
+      throw new DatabaseUnavailableError("LAYERNET_DATABASE_URL must use the restricted runtime login, not the owner.");
+    }
+  }
+  return connectionString;
+}
+
 function getPool(): Pool {
   if (pool) return pool;
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) throw new DatabaseUnavailableError("DATABASE_URL is not set.");
+  const connectionString = resolveDatabaseUrl();
   pool = new Pool({ connectionString, max: 5 });
   // An idle pooled connection can fail in the background (for example when a
   // Free-plan Neon compute suspends). The pool reports that as an "error"
