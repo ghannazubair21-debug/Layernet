@@ -124,11 +124,16 @@ Also observed in the audit and still open: the database owner can disable the pr
 
 Create the login with this script (SQL), not in the Neon console. Roles created in the console join `neon_superuser`, which would defeat the purpose.
 
-### Pseudonymization (D4) — implemented, key not configured
+### Pseudonymization (D4) — implemented; key configured locally only
 
 - `POST /api/transactions` HMACs `accountRef` and `deviceRef` with `LAYERNET_PSEUDONYM_KEY` (minimum 32 characters), giving `hmac1:<sha256 hex>`.
 - Without the key, the references are **dropped**, never stored raw, and the API response says so in `notices`.
-- Creating and storing the key is an owner step. Changing it later makes new references unlinkable to old ones.
+- Generate the key with `node scripts/generate-pseudonym-key.mjs [--file .env.local]`. The script:
+  - appends 32 random bytes (43 base64url characters) and never prints the value;
+  - refuses if the variable is already set, and refuses any file that git does not ignore.
+- Rotation: changing the key makes new references unlinkable to old ones. Rotate only by deliberate owner decision, never by re-running the script.
+- Hosted environments: copy the value into the provider's secret store by hand, one key per environment. Not set on Vercel yet (owner decision pending).
+- 2026-11-29: key generated in the local `.env.local`. Checked as the runtime role on Neon, inside a rolled-back transaction: ingest read the key from the environment, stored `hmac1:` references, and no raw value was found in `transaction_facts`.
 
 ### Records APIs
 

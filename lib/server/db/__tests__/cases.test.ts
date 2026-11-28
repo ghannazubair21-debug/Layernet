@@ -130,6 +130,25 @@ describe("case workflow", () => {
     expect(detail.events.filter((e) => e.type === "case_closed")).toHaveLength(1);
   });
 
+  it("checks status-dependent permission against the locked row, writing nothing on refusal", async () => {
+    const { actor, transactionIds } = await workspaceWithTransactions(1);
+    const { case: opened } = await openCase(db, actor, { title: "t", transactionIds });
+    // Closed after a caller might have read it as open: the check must see "closed".
+    await applyCaseChange(db, actor, opened.id, { kind: "close", disposition: "not_fraud", rationale: "Done." });
+    const seen: string[] = [];
+    const refuseReopen = (status: string) => {
+      seen.push(status);
+      if (status === "closed") throw new Error("reopen needs case.close");
+    };
+    await expect(
+      applyCaseChange(db, actor, opened.id, { kind: "status", to: "in_review" }, { authorize: refuseReopen }),
+    ).rejects.toThrow("reopen needs case.close");
+    expect(seen).toEqual(["closed"]);
+    const detail = (await getCase(db, actor.workspaceId, opened.id))!;
+    expect(detail.case.status).toBe("closed");
+    expect(detail.events.at(-1)!.type).toBe("case_closed");
+  });
+
   it("lists cases newest first and filters by status", async () => {
     const { actor, transactionIds, workspace } = await workspaceWithTransactions(1);
     const first = await openCase(db, actor, { title: "first", transactionIds }, new Date("2026-11-28T09:00:00.000Z"));
