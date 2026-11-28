@@ -109,9 +109,9 @@ Also observed in the audit and still open: the database owner can disable the pr
   - editing case history.
 - The only membership in `layernet_app` is the automatic admin-only one Postgres gives the creating role (no `SET`, no `INHERIT`).
 
-### Runtime role — owner steps (not yet done)
+### Runtime role — owner steps
 
-The app still connects as the owner role until these steps are done. Creating the login is a new credential, so it waits for the owner.
+**Step 1 done 2026-11-29** (owner-approved): `layernet_runtime` exists on Neon. It is not a superuser and not in `neon_superuser`. Verified through the app's own database adapter: reads, rate limits and leases work; updating or deleting facts, truncating, disabling triggers, creating tables or roles, and rewriting migrations are denied. Steps 2–3 (switching the app's `DATABASE_URL`) are still open, so the app still connects as the owner role.
 
 1. Create the login. This writes its connection string to the git-ignored `.env.runtime.local`. The password is generated and never printed.
 
