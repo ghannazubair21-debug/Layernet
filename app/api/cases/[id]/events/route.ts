@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Permission } from "@/lib/domain/contracts";
 import { requirePermission, AccessError } from "@/lib/server/auth/access";
-import { applyCaseChange, getCase, type CaseChange } from "@/lib/server/db/cases";
+import { applyCaseChange, type CaseChange } from "@/lib/server/db/cases";
 import {
   beginRecordsRequest,
   isUuid,
@@ -49,17 +49,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!body.ok) return body.response;
     const change = CaseChangeSchema.parse(body.value) as CaseChange;
 
-    const current = await getCase(db, access.workspace.id, id);
-    if (!current) return jsonResponse({ error: "Case not found." }, 404);
-    try {
-      requirePermission(access, permissionFor(change, current.case.status));
-    } catch (error) {
-      if (error instanceof AccessError) return jsonResponse({ error: error.message }, error.status);
-      throw error;
-    }
-    const detail = await applyCaseChange(db, { workspaceId: access.workspace.id, actorUserId: access.user.id }, id, change);
+    // The permission depends on the case's status, so it is checked against the
+    // locked row inside the same transaction as the write (no check-then-act gap).
+    const detail = await applyCaseChange(db, { workspaceId: access.workspace.id, actorUserId: access.user.id }, id, change, {
+      authorize: (lockedStatus) => requirePermission(access, permissionFor(change, lockedStatus)),
+    });
     return jsonResponse(detail);
   } catch (error) {
+    if (error instanceof AccessError) return jsonResponse({ error: error.message }, error.status);
     return recordsErrorResponse(error, "cases");
   } finally {
     await release();

@@ -9,7 +9,8 @@
  * The event log is append-only; the case row is the current projection.
  *
  * All functions are scoped by workspaceId. Permission checks (case.create,
- * case.close, …) are the caller's job and happen before these are called.
+ * case.close, …) are the caller's job; checks that depend on the case's status
+ * go through applyCaseChange's `authorize` option so they see the locked row.
  */
 import { randomUUID } from "node:crypto";
 import {
@@ -209,17 +210,29 @@ export type CaseChange =
   | { kind: "link"; transactionId: string }
   | { kind: "unlink"; transactionId: string; reason: string };
 
+export interface ApplyCaseChangeOptions {
+  now?: Date;
+  /**
+   * Called with the case's status after the row is locked and before anything
+   * is written; throw to refuse. Permission rules that depend on the status
+   * (reopening a closed case) must be checked here, not on an earlier read,
+   * or a concurrent change could slip between the check and the write.
+   */
+  authorize?: (lockedStatus: CaseStatus) => void;
+}
+
 export async function applyCaseChange(
   db: Database,
   actor: Actor,
   caseId: string,
   change: CaseChange,
-  now: Date = new Date(),
+  options: ApplyCaseChangeOptions = {},
 ): Promise<CaseDetail> {
-  const occurredAt = now.toISOString();
+  const occurredAt = (options.now ?? new Date()).toISOString();
   await db.transaction(async (tx) => {
     const row = await lockCase(tx, actor.workspaceId, caseId);
     const status = row.status as CaseStatus;
+    options.authorize?.(status);
     const base = { workspaceId: actor.workspaceId, caseId, actorUserId: actor.actorUserId, occurredAt };
     const closed = status === "closed";
 
