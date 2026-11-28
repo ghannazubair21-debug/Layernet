@@ -6,7 +6,7 @@ const root = resolve(process.cwd());
 // Suites that boot an in-process Postgres (PGlite). Each boot is CPU-heavy WASM
 // work, so they run after the unit suites, two files at a time, instead of
 // competing with everything else for the CPU.
-const DATABASE_SUITES = ["lib/server/db/__tests__/**/*.test.ts", "lib/server/auth/__tests__/access.test.ts", "lib/server/limits/__tests__/**/*.test.ts"];
+const DATABASE_SUITES = ["lib/server/db/__tests__/**/*.test.ts", "lib/server/auth/__tests__/access.test.ts", "lib/server/limits/__tests__/**/*.test.ts", "lib/server/transactions/__tests__/**/*.test.ts", "app/api/__tests__/records.routes.test.ts"];
 
 export default defineConfig({
   resolve: {

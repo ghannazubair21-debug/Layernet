@@ -33,6 +33,14 @@ export const BENCHMARK_POLICY: OperationPolicy = {
   globalConcurrency: { name: "benchmark-global-active", maxConcurrent: 2, ttlSeconds: 180 },
 };
 
+/** Writes to transactions and cases: cheap database work, limited against floods, not normal use. */
+export const RECORDS_WRITE_POLICY: OperationPolicy = {
+  perUser: { name: "records-user", limit: 120, windowSeconds: 600 },
+  perWorkspace: { name: "records-workspace", limit: 600, windowSeconds: 600 },
+  userConcurrency: { name: "records-user-active", maxConcurrent: 4, ttlSeconds: 30 },
+  globalConcurrency: { name: "records-global-active", maxConcurrent: 50, ttlSeconds: 30 },
+};
+
 export type LimitResult =
   | { ok: true; release: () => Promise<void> }
   | { ok: false; response: Response };
