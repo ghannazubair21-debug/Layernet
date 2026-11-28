@@ -1,6 +1,28 @@
 # Deployment: switching Vercel to the restricted database login
 
-Status (2026-11-29): **prepared, not applied.** No Vercel setting has been changed. Public production stays NO-GO.
+Status (2026-11-29): **applied to Production and verified.** Preview is unchanged. Public production stays NO-GO (see the last section).
+
+## Applied 2026-11-29
+
+1. PR #15 was merged (`b8bb2b8`), which auto-deployed it.
+2. The three Production variables below were set.
+3. Production was redeployed (`layernet-nvkr138ob`, aliased to `layernet.vercel.app`).
+
+Verified after the switch:
+
+- **Without a session:** pages load (200) and `/api/transactions` returns 401, including a cross-site POST.
+- **Signed in:**
+  - History lists the 3 earlier `VERIFY-*` records.
+  - Analysing `VERIFY-PROD-2026-11-29-004` with an account ID and a device ID saved it with no "reference not stored" notice.
+- **Neon, read-only:**
+  - `account_ref` and `device_ref` are `hmac1:` values equal to the pseudonyms produced by the local key, so the key is the same.
+  - 0 rows contain the raw IDs.
+  - Provenance is `manual-entry` by the workspace admin.
+  - One assessment was stored (score 46, Clear).
+  - The live app's database session is `layernet_runtime`. The code also refuses the owner login on Vercel.
+- **Readiness check on the pulled Production variables:** ready. Vercel Secrets cannot be read back by `vercel env pull` (it writes a placeholder), so the checker reports those two as set-but-unreadable. The live check above is the proof for them.
+
+The test record `VERIFY-PROD-2026-11-29-004` is now permanent, like the other `VERIFY-*` records.
 
 ## What production is today
 
@@ -74,7 +96,11 @@ Preview is **not** changed: previews keep failing closed on the database. Openin
 
 ### 3. Re-run step 1
 
-Expect `Ready: nothing blocks` and one WARN for the Clerk development instance.
+Expect `Ready: nothing blocks` with three WARN lines:
+- one for the Clerk development instance;
+- two saying `LAYERNET_DATABASE_URL` and `LAYERNET_PSEUDONYM_KEY` are Secrets that a pull cannot read back.
+
+Because of that, `--compare` and `--connect` cannot check those two from a pulled file. Step 5 verifies them on the live site.
 
 Adding `--connect` also logs in as the runtime role and checks its privileges:
 - it is a member of `layernet_app`;
