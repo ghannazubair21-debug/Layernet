@@ -43,6 +43,7 @@ const transactionById = await import("../transactions/[id]/route");
 const cases = await import("../cases/route");
 const caseById = await import("../cases/[id]/route");
 const caseEvents = await import("../cases/[id]/events/route");
+const legacyImport = await import("../imports/legacy/route");
 
 let pg: PGlite;
 beforeAll(async () => {
@@ -140,6 +141,13 @@ describe("transactions API", () => {
     expect((await (await transactions.GET(get("/api/transactions"))).json()).items).toEqual([]);
   });
 
+  it("returns the server-side explanation with the stored record", async () => {
+    const response = await transactions.POST(post("/api/transactions", tx()));
+    const body = await response.json();
+    expect(body.analysis.riskScore).toBe(body.assessment.score);
+    expect(body.analysis.behavioralBaseline.historicalTransactionCount).toBe(0);
+  });
+
   it("lets a viewer read but not record", async () => {
     const owner = state.subject;
     await createTransaction();
@@ -199,5 +207,34 @@ describe("cases API", () => {
     state.subject = `user-${randomUUID()}`;
     expect((await caseById.GET(get(`/api/cases/${c.id}`), ctx(c.id))).status).toBe(404);
     expect((await cases.POST(post("/api/cases", { title: "steal", transactionIds: [fact.id] }))).status).toBe(422);
+  });
+});
+
+describe("legacy import API", () => {
+  const localRecord = () => ({
+    transactionId: `LOCAL-${randomUUID()}`, amount: 40, type: "Purchase", timestamp: "2026-11-01T10:00:00.000Z",
+    riskScore: 12, risk: "Low", status: "Cleared",
+  });
+
+  it("imports a confirmed batch for an admin and lists it with the legacy score", async () => {
+    const record = localRecord();
+    const response = await legacyImport.POST(post("/api/imports/legacy", { records: [record] }));
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ received: 1, imported: 1 });
+    const list = await (await transactions.GET(get("/api/transactions"))).json();
+    expect(list.items[0]).toMatchObject({ fact: { sourceTransactionId: record.transactionId, currency: null }, latestPrimaryAssessment: { score: 12, legacyImport: true } });
+  });
+
+  it("is admin-only, origin-checked, and rejects malformed bodies", async () => {
+    const owner = state.subject;
+    await createTransaction();
+    state.subject = `analyst-${randomUUID()}`;
+    await joinAs(owner, "analyst");
+    expect((await legacyImport.POST(post("/api/imports/legacy", { records: [localRecord()] }))).status).toBe(403);
+
+    state.subject = owner;
+    state.workspace = null;
+    expect((await legacyImport.POST(post("/api/imports/legacy", { records: [localRecord()] }, { origin: "https://evil.example" }))).status).toBe(403);
+    expect((await legacyImport.POST(post("/api/imports/legacy", { records: "all" }))).status).toBe(422);
   });
 });

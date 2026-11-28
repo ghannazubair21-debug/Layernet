@@ -41,7 +41,7 @@ export function pseudonymize(kind: "account" | "device", raw: string, key: strin
   return `hmac1:${createHmac("sha256", key).update(`${kind}\u0000${raw}`).digest("hex")}`;
 }
 
-const MIN_KEY_LENGTH = 32;
+export const MIN_PSEUDONYM_KEY_LENGTH = 32;
 
 export type IngestResult =
   | { status: "created"; fact: TransactionFact; assessment: RiskAssessment; notices: string[] }
@@ -63,7 +63,7 @@ export async function ingestManualTransaction(
   const notices: string[] = [];
 
   const key = options.pseudonymKey ?? process.env.LAYERNET_PSEUDONYM_KEY;
-  const keyUsable = typeof key === "string" && key.length >= MIN_KEY_LENGTH;
+  const keyUsable = typeof key === "string" && key.length >= MIN_PSEUDONYM_KEY_LENGTH;
   const reference = (kind: "account" | "device", value: string | null): string | null => {
     if (value === null) return null;
     if (keyUsable) return pseudonymize(kind, value, key);

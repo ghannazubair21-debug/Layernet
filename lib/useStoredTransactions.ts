@@ -1,12 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { transactionService } from "./transactionService";
+import { RecordsApiError } from "./records/serverRecords";
+import { useTransactionStore } from "./records/transactionStore";
 import { TRANSACTIONS_UPDATED_EVENT } from "./transactionStorage";
 import type { Transaction } from "./types";
 
-/** Reads only transactions persisted by this browser's repository adapter. */
+/**
+ * Transaction history for the current records mode: the signed-in workspace
+ * (server) or this browser's storage (local, dev test mode only).
+ */
 export function useStoredTransactions() {
+  const store = useTransactionStore();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -15,16 +20,20 @@ export function useStoredTransactions() {
     let active = true;
     const syncTransactions = async () => {
       try {
-        const stored = await transactionService.list();
+        const stored = await store.list();
         if (active) {
-          setTransactions(stored.sort((left, right) => Date.parse(right.timestamp) - Date.parse(left.timestamp)));
+          setTransactions([...stored].sort((left, right) => Date.parse(right.timestamp) - Date.parse(left.timestamp)));
           setLoadError(null);
           setIsLoading(false);
         }
-      } catch {
+      } catch (error) {
         if (active) {
           setTransactions([]);
-          setLoadError("Saved transaction history could not be read. Existing local data was left unchanged.");
+          setLoadError(
+            store.mode === "server"
+              ? error instanceof RecordsApiError ? error.message : "Saved records could not be loaded. Try again shortly."
+              : "Saved transaction history could not be read. Existing local data was left unchanged.",
+          );
           setIsLoading(false);
         }
       }
@@ -32,13 +41,13 @@ export function useStoredTransactions() {
 
     void syncTransactions();
     window.addEventListener(TRANSACTIONS_UPDATED_EVENT, syncTransactions);
-    window.addEventListener("storage", syncTransactions);
+    if (store.mode === "local") window.addEventListener("storage", syncTransactions);
     return () => {
       active = false;
       window.removeEventListener(TRANSACTIONS_UPDATED_EVENT, syncTransactions);
       window.removeEventListener("storage", syncTransactions);
     };
-  }, []);
+  }, [store]);
 
-  return { transactions, isLoading, loadError };
+  return { transactions, isLoading, loadError, mode: store.mode };
 }

@@ -98,10 +98,10 @@ function TransactionDetail({ transaction, onClose }: { transaction: Transaction;
             <DetailRow label="Type" value={transaction.type} />
             <DetailRow label={RULES_DECISION_HEADING} value={RULES_DECISION_LABELS[transaction.status]} />
             <DetailRow label="Timestamp" value={`${detailFormatter.format(new Date(transaction.timestamp))} UTC`} />
-            <DetailRow label="Account ID" value={transaction.accountId ?? "Not provided"} />
+            <DetailRow label="Account ID" value={identifierLabel(transaction.accountId)} />
             <DetailRow label="Channel" value={transaction.channel ?? "Not provided"} />
             <DetailRow label="Location" value={transaction.location ?? "Not provided"} />
-            <DetailRow label="Device ID" value={transaction.deviceId ?? "Not provided"} />
+            <DetailRow label="Device ID" value={identifierLabel(transaction.deviceId)} />
             {transaction.deviceInfo?.type ? <DetailRow label="Device type" value={transaction.deviceInfo.type} /> : null}
             {transaction.deviceInfo?.operatingSystem ? <DetailRow label="Device OS" value={transaction.deviceInfo.operatingSystem} /> : null}
             {transaction.deviceInfo?.browser ? <DetailRow label="Browser" value={transaction.deviceInfo.browser} /> : null}
@@ -132,6 +132,12 @@ function TransactionDetail({ transaction, onClose }: { transaction: Transaction;
       </div>
     </div>
   );
+}
+
+/** Workspace records hold only pseudonyms (`hmac1:` + 64 hex) for account and device IDs; say so instead of showing a hash as an ID. */
+function identifierLabel(value: string | undefined): string {
+  if (!value) return "Not provided";
+  return value.startsWith("hmac1:") ? `Pseudonymised (${value.slice(6, 14)}…)` : value;
 }
 
 export default function Page() {

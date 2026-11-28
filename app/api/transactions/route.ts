@@ -5,6 +5,7 @@ import {
   readRecordBody,
   recordsErrorResponse,
 } from "@/lib/server/api/records";
+import { explainRecordedTransaction } from "@/lib/server/transactions/analysis";
 import { ingestManualTransaction } from "@/lib/server/transactions/ingest";
 
 /** Recent transactions in the caller's workspace, each with its latest primary assessment. */
@@ -38,7 +39,16 @@ export async function POST(request: Request) {
     if (result.status === "duplicate") {
       return jsonResponse({ error: "A transaction with this id already exists in this workspace.", existingId: result.existingId }, 409);
     }
-    return jsonResponse({ fact: result.fact, assessment: result.assessment, notices: result.notices }, 201);
+    // The record is already committed; an explanation failure must not turn that into an error response.
+    let analysis = null;
+    const notices = [...result.notices];
+    try {
+      analysis = await explainRecordedTransaction(db, result.fact);
+    } catch {
+      console.error("[layernet:transactions] explanation unavailable after a successful write.");
+      notices.push("The transaction was saved, but its explanation could not be loaded. Open it from History.");
+    }
+    return jsonResponse({ fact: result.fact, assessment: result.assessment, analysis, notices }, 201);
   } catch (error) {
     return recordsErrorResponse(error, "transactions");
   } finally {

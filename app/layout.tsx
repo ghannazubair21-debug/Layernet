@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { THEME_INIT_SCRIPT } from "@/lib/themeInitScript";
 import { ClerkProvider } from "@clerk/nextjs";
 import { authMode } from "@/lib/server/auth/mode";
+import { RecordsModeProvider } from "@/lib/records/RecordsMode";
 
 const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
@@ -41,11 +42,17 @@ export default function RootLayout({
         <ThemeProvider />
         {authEnabled ? (
           // Clerk telemetry is off: it is not needed, and the CSP does not allow its origin.
+          // Signed-in sessions keep history in the workspace database (records APIs).
           <ClerkProvider telemetry={false} signInUrl="/sign-in" signUpUrl="/sign-up">
-            <AppShell authEnabled>{children}</AppShell>
+            <RecordsModeProvider mode="server">
+              <AppShell authEnabled>{children}</AppShell>
+            </RecordsModeProvider>
           </ClerkProvider>
         ) : (
-          <AppShell authEnabled={false}>{children}</AppShell>
+          // No sign-in (dev-only E2E bypass): browser-local history, as before.
+          <RecordsModeProvider mode="local">
+            <AppShell authEnabled={false}>{children}</AppShell>
+          </RecordsModeProvider>
         )}
       </body>
     </html>

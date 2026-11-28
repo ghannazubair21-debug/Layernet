@@ -15,7 +15,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function decodeTransaction(value: unknown): Transaction | null {
+/** Validates one stored record; null when it does not match the local history shape. Pure, so the server reuses it for imports. */
+export function decodeTransaction(value: unknown): Transaction | null {
   if (!isRecord(value)) return null;
 
   // Migrate the previous { id, device } shape without losing stored history.
@@ -122,6 +123,37 @@ export class LocalStorageTransactionRepository implements TransactionRepository 
     window.localStorage.removeItem(STORAGE_KEY);
     emitUpdate();
   }
+}
+
+export type LocalHistorySnapshot =
+  | { status: "empty" }
+  | { status: "unreadable"; message: string }
+  | { status: "ok"; records: Transaction[]; unreadableRecords: number };
+
+/**
+ * Reads this browser's history for an explicit import, record by record: a
+ * damaged record is counted and left out instead of hiding the readable ones.
+ * Read-only; the stored copy is never changed here.
+ */
+export function readLocalHistoryForImport(): LocalHistorySnapshot {
+  if (typeof window === "undefined") return { status: "empty" };
+  let raw: string | null;
+  try {
+    raw = window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return { status: "unreadable", message: "This browser's saved history could not be read." };
+  }
+  if (raw === null) return { status: "empty" };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw) as unknown;
+  } catch {
+    return { status: "unreadable", message: "This browser's saved history is not valid JSON, so nothing can be imported from it." };
+  }
+  if (!Array.isArray(parsed)) return { status: "unreadable", message: "This browser's saved history has an unsupported format." };
+  if (parsed.length === 0) return { status: "empty" };
+  const records = parsed.map(decodeTransaction).filter((record): record is Transaction => record !== null);
+  return { status: "ok", records, unreadableRecords: parsed.length - records.length };
 }
 
 // Kept as a small compatibility seam for older callers; new application flows use the service.
