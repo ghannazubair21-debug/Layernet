@@ -99,7 +99,16 @@ chosen, because paid services need the owner's approval.
 The limiter is therefore backed by the existing Neon database (migration
 `0002_shared_rate_limits.sql`). It sits behind two functions, `consumeRateLimit`
 and `acquireLease`, which a Redis backend could implement later without
-changing the routes. **This is an open owner decision.**
+changing the routes.
+
+**Decision (owner, 2026-11-28): keep the Postgres-backed limiter.** Upstash
+pay-as-you-go is not approved and is not provisioned. Revisit only if limiter
+load on Neon becomes a measured problem; any paid plan needs a new owner
+decision.
+
+Cost note: limiter queries run on the same Neon free-plan database, so they
+count towards its compute usage. Each protected request adds a few short
+queries; watch usage in the Neon console.
 
 ### Behaviour
 
@@ -149,8 +158,6 @@ parallelism. True parallelism was checked on Neon (above).
 
 ## 5. Open items
 
-- **Owner decision:** keep the Postgres-backed limiter (free) or approve Upstash
-  pay-as-you-go.
 - **Owner check:** sign up or sign in once locally and open `/analysis`; that
   first sign-in creates your user and personal workspace in Neon.
 - **Production keys:** the configured keys are Clerk *development-instance*
