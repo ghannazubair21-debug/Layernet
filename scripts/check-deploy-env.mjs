@@ -55,6 +55,20 @@ const block = (message) => results.push(["BLOCK", message]);
 const warn = (message) => results.push(["WARN ", message]);
 const ok = (message) => results.push(["ok   ", message]);
 
+// `vercel env pull` cannot read Secret (sensitive) variables back: it writes the
+// same short bracketed placeholder for every one of them. Recognise that and
+// report the variable as set-but-unreadable instead of as a broken value.
+const valueCounts = new Map();
+for (const value of Object.values(env)) if (value) valueCounts.set(value, (valueCounts.get(value) ?? 0) + 1);
+const isSecretPlaceholder = (value) => typeof value === "string" && /^[[<].{0,30}[\]>]$/.test(value) && (valueCounts.get(value) ?? 0) >= 2;
+const unreadable = new Set();
+for (const name of ["LAYERNET_DATABASE_URL", "LAYERNET_PSEUDONYM_KEY"]) {
+  if (isSecretPlaceholder(env[name])) {
+    unreadable.add(name);
+    warn(`${name} is set as a Vercel Secret; a pull cannot read it back, so verify it on the live site (DEPLOYMENT.md step 5).`);
+  }
+}
+
 // Sign-in
 if (env.CLERK_SECRET_KEY && env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
   if (env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY.startsWith("pk_test_")) warn("Clerk keys are for a development instance (pk_test_): fine for a private demo, not for public production.");
@@ -63,8 +77,10 @@ if (env.CLERK_SECRET_KEY && env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
 if (env.LAYERNET_E2E_AUTH_BYPASS) block("LAYERNET_E2E_AUTH_BYPASS is set: remove it (it is ignored in production builds, but must not exist).");
 
 // Database login
-const runtime = env.LAYERNET_DATABASE_URL ? describeUrl(env.LAYERNET_DATABASE_URL) : null;
-if (!env.LAYERNET_DATABASE_URL) block("LAYERNET_DATABASE_URL is not set: deployments refuse to connect (503).");
+const runtime = env.LAYERNET_DATABASE_URL && !unreadable.has("LAYERNET_DATABASE_URL") ? describeUrl(env.LAYERNET_DATABASE_URL) : null;
+if (unreadable.has("LAYERNET_DATABASE_URL")) {
+  // Reported above.
+} else if (!env.LAYERNET_DATABASE_URL) block("LAYERNET_DATABASE_URL is not set: deployments refuse to connect (503).");
 else if (!runtime) block("LAYERNET_DATABASE_URL is not a valid connection string.");
 else if (!runtime.login || OWNER_LOGINS.has(runtime.login)) block(`LAYERNET_DATABASE_URL uses the owner login (${runtime.login || "none"}): deployments refuse it.`);
 else {
@@ -75,8 +91,10 @@ else {
 }
 
 // Pseudonymization
-const key = env.LAYERNET_PSEUDONYM_KEY ?? "";
-if (!key) block("LAYERNET_PSEUDONYM_KEY is not set: account and device references would be dropped.");
+const key = unreadable.has("LAYERNET_PSEUDONYM_KEY") ? "" : env.LAYERNET_PSEUDONYM_KEY ?? "";
+if (unreadable.has("LAYERNET_PSEUDONYM_KEY")) {
+  // Reported above; its length and match cannot be checked from a pull.
+} else if (!key) block("LAYERNET_PSEUDONYM_KEY is not set: account and device references would be dropped.");
 else if (key.length < MIN_PSEUDONYM_KEY_LENGTH) block(`LAYERNET_PSEUDONYM_KEY is too short (${key.length} < ${MIN_PSEUDONYM_KEY_LENGTH}).`);
 else ok(`LAYERNET_PSEUDONYM_KEY is set (${key.length} characters).`);
 const compareFile = option("--compare");
