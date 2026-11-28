@@ -2,6 +2,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const responseStreams = vi.hoisted(() => [] as ReadableStream[]);
 
+// Authentication and shared limits are tested in lib/server/auth and lib/server/limits.
+// Here: a signed-in analyst by default (access null = no shared-limiter database).
+const authState = vi.hoisted(() => ({
+  authorize: null as null | ((request: Request, permission: string) => Promise<unknown>),
+  enforce: null as null | (() => Promise<unknown>),
+}));
+vi.mock("@/lib/server/auth/requestAccess", () => ({
+  authorizeRequest: vi.fn((request: Request, permission: string) =>
+    authState.authorize
+      ? authState.authorize(request, permission)
+      : Promise.resolve({ ok: true, principal: { userKey: "u1", workspaceKey: "w1", role: "analyst", access: null } }),
+  ),
+}));
+vi.mock("@/lib/server/db/neon", () => ({ getDatabase: vi.fn(() => ({})) }));
+vi.mock("@/lib/server/limits/policies", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/limits/policies")>()),
+  enforceLimits: vi.fn(() => (authState.enforce ? authState.enforce() : Promise.resolve({ ok: true, release: async () => undefined }))),
+}));
+
 vi.mock("@ai-sdk/google", () => ({ google: vi.fn(() => "test-model") }));
 vi.mock("ai", async (importOriginal) => ({
   // Real error classes are kept so provider failures can be classified (lib/server/chatErrors.ts).
@@ -245,5 +264,65 @@ describe("/api/chat", () => {
       expect(await response.json()).toEqual({ error: "Request origin is not allowed." });
     }
     expect(streamText).not.toHaveBeenCalled();
+  });
+});
+
+describe("/api/chat authentication and shared limits", () => {
+  const original = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  const validBody = JSON.stringify({ messages: [{ id: "m1", role: "user", parts: [{ type: "text", text: "Hello" }] }] });
+  const post = () => POST(new Request("http://localhost/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: validBody }));
+
+  beforeEach(() => {
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY = "test-key-value";
+    vi.clearAllMocks();
+    responseStreams.length = 0;
+  });
+  afterEach(() => {
+    authState.authorize = null;
+    authState.enforce = null;
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY = original;
+  });
+
+  it("returns the 401 from the auth check without calling the model", async () => {
+    authState.authorize = async () => ({ ok: false, response: Response.json({ error: "Sign in required." }, { status: 401 }) });
+    const response = await post();
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: "Sign in required." });
+    expect(streamText).not.toHaveBeenCalled();
+  });
+
+  it("requires the ai.assist permission", async () => {
+    const seen: string[] = [];
+    authState.authorize = async (_request, permission) => {
+      seen.push(permission);
+      return { ok: false, response: Response.json({ error: "Your role in this workspace does not allow this action." }, { status: 403 }) };
+    };
+    expect((await post()).status).toBe(403);
+    expect(seen).toEqual(["ai.assist"]);
+  });
+
+  it("returns 429 from the shared limiter without calling the model", async () => {
+    authState.authorize = async () => ({ ok: true, principal: { userKey: "u1", workspaceKey: "w1", role: "analyst", access: {} } });
+    authState.enforce = async () => ({ ok: false, response: Response.json({ error: "Too many requests. Retry later." }, { status: 429, headers: { "Retry-After": "30" } }) });
+    const response = await post();
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("30");
+    expect(streamText).not.toHaveBeenCalled();
+  });
+
+  it("releases the shared lease when the response stream ends", async () => {
+    const release = vi.fn(async () => undefined);
+    authState.authorize = async () => ({ ok: true, principal: { userKey: "u1", workspaceKey: "w1", role: "analyst", access: {} } });
+    authState.enforce = async () => ({ ok: true, release });
+    const response = await post();
+    expect(response.status).toBe(200);
+    const reader = responseStreams.at(-1)!.getReader();
+    while (!(await reader.read()).done) { /* drain */ }
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it("protects the configuration probe too", async () => {
+    authState.authorize = async () => ({ ok: false, response: Response.json({ error: "Sign in required." }, { status: 401 }) });
+    expect((await GET(new Request("http://localhost/api/chat"))).status).toBe(401);
   });
 });

@@ -33,5 +33,8 @@ export default defineConfig({
     url: "http://127.0.0.1:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
+    // E2E runs without real Clerk sessions. The bypass only works on the dev server
+    // (NODE_ENV=development) for loopback requests; see lib/server/auth/mode.ts.
+    env: { LAYERNET_E2E_AUTH_BYPASS: "1" },
   },
 });

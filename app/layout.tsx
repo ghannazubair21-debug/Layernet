@@ -5,6 +5,8 @@ import ThemeProvider from "@/components/ThemeProvider";
 import { Geist, Geist_Mono, Fraunces } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { THEME_INIT_SCRIPT } from "@/lib/themeInitScript";
+import { ClerkProvider } from "@clerk/nextjs";
+import { authMode } from "@/lib/server/auth/mode";
 
 const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
@@ -21,6 +23,9 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Clerk UI renders only when Clerk keys are configured; otherwise protected
+  // routes fail closed in proxy.ts (or the dev-only test bypass is active).
+  const authEnabled = authMode() === "clerk";
   return (
     <html
       lang="en"
@@ -34,7 +39,14 @@ export default function RootLayout({
       </head>
       <body className="layernet-shell min-h-screen font-sans">
         <ThemeProvider />
-        <AppShell>{children}</AppShell>
+        {authEnabled ? (
+          // Clerk telemetry is off: it is not needed, and the CSP does not allow its origin.
+          <ClerkProvider telemetry={false} signInUrl="/sign-in" signUpUrl="/sign-up">
+            <AppShell authEnabled>{children}</AppShell>
+          </ClerkProvider>
+        ) : (
+          <AppShell authEnabled={false}>{children}</AppShell>
+        )}
       </body>
     </html>
   );

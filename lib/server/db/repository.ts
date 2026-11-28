@@ -132,6 +132,31 @@ export async function getMembership(db: Database, workspaceId: string, userId: s
   return rows.length === 0 ? null : toMembership(rows[0]);
 }
 
+export async function findUserByIdentity(db: Database, issuer: string, subject: string): Promise<User | null> {
+  const { rows } = await db.query("SELECT * FROM users WHERE issuer = $1 AND subject = $2", [issuer, subject]);
+  return rows.length === 0 ? null : toUser(rows[0]);
+}
+
+export interface WorkspaceMembership {
+  workspace: Workspace;
+  membership: Membership;
+}
+
+/** A user's workspaces, oldest membership first (the first one is the default workspace). */
+export async function listMembershipsForUser(db: Database, userId: string): Promise<WorkspaceMembership[]> {
+  const { rows } = await db.query(
+    `SELECT w.id AS w_id, w.name AS w_name, w.created_at AS w_created_at, m.*
+     FROM memberships m JOIN workspaces w ON w.id = m.workspace_id
+     WHERE m.user_id = $1
+     ORDER BY m.granted_at, w.id`,
+    [userId],
+  );
+  return rows.map((row) => ({
+    workspace: toWorkspace({ id: row.w_id, name: row.w_name, created_at: row.w_created_at }),
+    membership: toMembership(row),
+  }));
+}
+
 // ---------------------------------------------------------------------------
 // Transaction facts
 // ---------------------------------------------------------------------------

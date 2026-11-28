@@ -1,6 +1,25 @@
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// Authentication and shared limits are tested in lib/server/auth and lib/server/limits.
+// Here: a signed-in analyst by default (access null = no shared-limiter database).
+const authState = vi.hoisted(() => ({
+  authorize: null as null | ((request: Request, permission: string) => Promise<unknown>),
+  enforce: null as null | (() => Promise<unknown>),
+}));
+vi.mock("@/lib/server/auth/requestAccess", () => ({
+  authorizeRequest: vi.fn((request: Request, permission: string) =>
+    authState.authorize
+      ? authState.authorize(request, permission)
+      : Promise.resolve({ ok: true, principal: { userKey: "u1", workspaceKey: "w1", role: "analyst", access: null } }),
+  ),
+}));
+vi.mock("@/lib/server/db/neon", () => ({ getDatabase: vi.fn(() => ({})) }));
+vi.mock("@/lib/server/limits/policies", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/limits/policies")>()),
+  enforceLimits: vi.fn(() => (authState.enforce ? authState.enforce() : Promise.resolve({ ok: true, release: async () => undefined }))),
+}));
+
 vi.mock("node:child_process", () => {
   const spawn = vi.fn();
   return { spawn, default: { spawn } };
@@ -476,5 +495,52 @@ describe("GET /api/benchmark (availability probe)", () => {
     const release = acquireBenchmarkSlot();
     expect(release).not.toBeNull();
     release?.();
+  });
+});
+
+describe("/api/benchmark authentication and shared limits", () => {
+  afterEach(() => {
+    authState.authorize = null;
+    authState.enforce = null;
+    vi.mocked(spawn).mockReset();
+  });
+
+  it("reshapes a 401 into the benchmark error envelope without spawning Python", async () => {
+    authState.authorize = async () => ({ ok: false, response: Response.json({ error: "Sign in required." }, { status: 401 }) });
+    const response = await POST(makeRequest({ csv: "a,b\n1,2" }));
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ ok: false, error_kind: "input", error: "Sign in required." });
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
+  it("requires assessment.create to run the model and transaction.read for the probe", async () => {
+    const seen: string[] = [];
+    authState.authorize = async (_request, permission) => {
+      seen.push(permission);
+      return { ok: false, response: Response.json({ error: "Your role in this workspace does not allow this action." }, { status: 403 }) };
+    };
+    await POST(makeRequest({ csv: "a,b\n1,2" }));
+    await GET(new Request("http://localhost/api/benchmark"));
+    expect(seen).toEqual(["assessment.create", "transaction.read"]);
+  });
+
+  it("returns 429 with Retry-After from the shared limiter before reading the upload", async () => {
+    authState.authorize = async () => ({ ok: true, principal: { userKey: "u1", workspaceKey: "w1", role: "analyst", access: {} } });
+    authState.enforce = async () => ({ ok: false, response: Response.json({ error: "The service is busy. Retry shortly." }, { status: 429, headers: { "Retry-After": "12" } }) });
+    const response = await POST(makeRequest({ csv: "a,b\n1,2" }));
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("12");
+    expect(await response.json()).toEqual({ ok: false, error_kind: "internal", error: "The service is busy. Retry shortly." });
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
+  it("releases the shared lease when input validation fails", async () => {
+    const release = vi.fn(async () => undefined);
+    authState.authorize = async () => ({ ok: true, principal: { userKey: "u1", workspaceKey: "w1", role: "analyst", access: {} } });
+    authState.enforce = async () => ({ ok: true, release });
+    const response = await POST(makeRequest({ wrong: true }));
+    expect(response.status).toBe(400);
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(acquireBenchmarkSlot()).not.toBeNull();
   });
 });

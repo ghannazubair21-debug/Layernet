@@ -62,7 +62,7 @@ Applied to Neon on 2026-11-28: `0001_core_identity_facts_assessments` (re-run: "
 ## Not done / open
 
 1. **Not wired into the app.** Needs Clerk (pending terms acceptance) → API routes that resolve user → membership → `roleCan` → repository.
-2. **Row-Level Security** not enabled: the app connects as the database owner, which bypasses RLS. Isolation currently relies on the mandatory `workspaceId` parameter. Planned: a separate least-privilege app role without UPDATE/DELETE grants, plus RLS policies.
+2. **Row-Level Security** not enabled (see the Phase 2 update below for the runtime role): the app currently connects as the database owner, which bypasses RLS. Isolation currently relies on the mandatory `workspaceId` parameter. Planned: a separate least-privilege app role without UPDATE/DELETE grants, plus RLS policies.
 3. **Pseudonymization (D4)** of `accountRef`/`deviceRef` needs a server-held HMAC key (`LAYERNET_PSEUDONYM_KEY`) — not created yet.
 4. **Preview isolation:** previews and production share one database.
 5. **Retention (D5)** still needs an owner decision.
@@ -77,3 +77,83 @@ The audit found two defects, fixed before merge:
 2. **Unhandled pool errors.** An idle-connection failure is emitted by the pool as an `error` event; with no listener Node can terminate the process. The adapter and the migrate script now listen and log the error code only (no connection details). Tests confirm the listener exists, emitting no longer throws, and the log contains no credentials or host.
 
 Also observed in the audit and still open: the database owner can disable the protective triggers (see item 2 above, least-privilege role), and two simultaneous migration runs fail one of them cleanly rather than waiting.
+
+## Update — 2026-11-28 (Phase 2: cases, runtime role, records APIs)
+
+**Migrations 0003 and 0004 are applied to Neon** (both additive).
+
+- **0003 — investigation cases.**
+  - `investigation_cases` holds the current state of each case. It changes only in `status`, `assignee_user_id`, `closed_at` and `disposition`, and only together with a history event.
+  - `case_events` is append-only (update, delete and truncate are blocked). `seq` gives each case's history a total order.
+  - `case_transactions` holds the current links. Composite foreign keys keep a case's transactions inside its own workspace.
+  - Code: `lib/server/db/cases.ts`. Every change locks the case row and writes its event in the same transaction.
+- **0004 — runtime role.**
+  - `layernet_app` (NOLOGIN) has only the privileges the app uses:
+    - append-only tables: `SELECT` and `INSERT`;
+    - column-level `UPDATE` where the app changes state;
+    - `DELETE` only on case links and limiter counters.
+  - It owns no table, so it cannot disable triggers, truncate, alter, drop or create anything.
+  - `lib/server/db/__tests__/runtimeRole.test.ts` fails if a new table is added without grants.
+  - Earlier open items now resolved:
+    - The owner-can-disable-triggers risk is closed once the app connects as the runtime role.
+    - Concurrent migration runs now wait on an advisory lock (since PR #11).
+
+**Verified on live Neon (Postgres 18):**
+- `layernet_app` has no special attributes, owns no tables, and can read every application table.
+- Acting as `layernet_app` inside a transaction that was rolled back, each of these was **denied**:
+  - updating or deleting facts;
+  - truncating audit events;
+  - disabling triggers;
+  - creating tables;
+  - rewriting `schema_migrations`;
+  - editing case history.
+- The only membership in `layernet_app` is the automatic admin-only one Postgres gives the creating role (no `SET`, no `INHERIT`).
+
+### Runtime role — owner steps
+
+**Step 1 done 2026-11-29** (owner-approved): `layernet_runtime` exists on Neon. It is not a superuser and not in `neon_superuser`. Verified through the app's own database adapter: reads, rate limits and leases work; updating or deleting facts, truncating, disabling triggers, creating tables or roles, and rewriting migrations are denied. Steps 2–3 (switching the app's `DATABASE_URL`) are still open, so the app still connects as the owner role.
+
+1. Create the login. This writes its connection string to the git-ignored `.env.runtime.local`. The password is generated and never printed.
+
+   ```powershell
+   node --env-file=.env.local scripts/db-create-runtime-login.mjs --confirm
+   ```
+
+2. Use that URL as the app's `DATABASE_URL`, locally and in Vercel.
+3. Keep `DATABASE_URL_UNPOOLED` (owner) **only** for `npm run db:migrate`, and keep it out of the app's runtime environment where possible.
+
+Create the login with this script (SQL), not in the Neon console. Roles created in the console join `neon_superuser`, which would defeat the purpose.
+
+### Pseudonymization (D4) — implemented, key not configured
+
+- `POST /api/transactions` HMACs `accountRef` and `deviceRef` with `LAYERNET_PSEUDONYM_KEY` (minimum 32 characters), giving `hmac1:<sha256 hex>`.
+- Without the key, the references are **dropped**, never stored raw, and the API response says so in `notices`.
+- Creating and storing the key is an owner step. Changing it later makes new references unlinkable to old ones.
+
+### Records APIs
+
+All routes are scoped to the caller's workspace; a record in another workspace returns 404. Every write is origin-checked, limited by `RECORDS_WRITE_POLICY`, and validated.
+
+| Route | Permission(s) |
+|---|---|
+| `GET /api/transactions` | `transaction.read`, `assessment.read` |
+| `POST /api/transactions` | `transaction.create`, `assessment.create` |
+| `GET /api/transactions/{id}` | `transaction.read`, `assessment.read` |
+| `GET /api/cases`, `GET /api/cases/{id}` | `case.read` |
+| `POST /api/cases` | `case.create` |
+| `POST /api/cases/{id}/events` | depends on the change (below) |
+
+Permissions for `POST /api/cases/{id}/events`:
+- comment, or a status change on an open case: `case.comment`;
+- link or unlink a transaction: `case.create`;
+- assign: `case.assign`;
+- close, or reopen a closed case: `case.close`.
+
+How `POST /api/transactions` behaves:
+- The server scores the transaction with the rules baseline (an uncalibrated heuristic, 0–100). A client-supplied score is rejected.
+- The fact and its first assessment are written in one transaction.
+- A repeated `sourceTransactionId` returns 409 and changes nothing.
+- An amount that would be rounded returns 422.
+- The currency is required and kept as entered; there is no FX conversion.
+
+The UI still uses browser-local history. Wiring it to these APIs, and the legacy import, are Phase 3.
