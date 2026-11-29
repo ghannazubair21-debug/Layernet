@@ -21,9 +21,19 @@ import {
   Sun,
   X,
 } from "lucide-react";
-import AIChat from "@/components/AIChat";
+import dynamic from "next/dynamic";
 import AccountControl from "@/components/AccountControl";
 import { DEV_LABS_ENABLED } from "@/lib/devLabs";
+
+// The assistant (and the AI SDK with it) is downloaded only when the panel is first opened, not on every page.
+const AIChat = dynamic(() => import("@/components/AIChat"), {
+  ssr: false,
+  loading: () => (
+    <p role="status" className="p-3 text-sm text-[var(--muted-text)]">
+      Loading assistant…
+    </p>
+  ),
+});
 import {
   readThemeMode,
   saveSettings,
