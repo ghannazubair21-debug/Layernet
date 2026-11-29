@@ -70,7 +70,7 @@ export default function Home() {
         <p className="mt-1 text-sm text-[var(--muted-text)]">
           Saved XGBoost and Random Forest artifacts score genuine ULB dataset rows server-side — never ordinary
           app-form transactions.{" "}
-          <Link href="/benchmark" className="font-medium text-[var(--primary)] hover:text-[var(--primary-hover)]">
+          <Link href="/benchmark" className="font-medium text-[var(--primary-hover)] underline-offset-2 hover:underline">
             Open the benchmark →
           </Link>
         </p>
