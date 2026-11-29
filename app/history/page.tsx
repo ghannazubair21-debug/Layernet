@@ -125,6 +125,15 @@ function TransactionDetail({ transaction, onClose }: { transaction: Transaction;
             </div>
           ) : null}
 
+          {transaction.recordId ? (
+            <Link
+              href={`/cases?new=${encodeURIComponent(transaction.recordId)}`}
+              className="layernet-button layernet-button--primary inline-flex w-full items-center justify-center px-4 py-2 text-sm"
+            >
+              Open a case for this transaction
+            </Link>
+          ) : null}
+
           <p className="text-xs text-[var(--muted-text)]">
             Persisted fields only. The priority score is an uncalibrated heuristic, not a fraud probability.
           </p>
