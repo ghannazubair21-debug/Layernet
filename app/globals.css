@@ -40,6 +40,10 @@ html[data-theme="light"] {
   --warning-tint: rgba(166, 107, 22, 0.10);
   --danger-tint: rgba(196, 61, 82, 0.10);
   --info-tint: rgba(66, 109, 181, 0.10);
+  /* Text on the semantic tints (status pills): darker than the base colours so small text meets WCAG AA 4.5:1. */
+  --success-text: #1D6B48;
+  --warning-text: #82520D;
+  --danger-text: #A62F43;
 
   /* Elevation */
   --shadow-1: 0 1px 2px rgba(40, 27, 39, 0.05);
@@ -95,6 +99,9 @@ html[data-theme="dark"] {
   --warning-tint: rgba(240, 187, 85, 0.12);
   --danger-tint: rgba(241, 125, 141, 0.12);
   --info-tint: rgba(131, 169, 237, 0.12);
+  --success-text: var(--success);
+  --warning-text: var(--warning);
+  --danger-text: var(--danger);
 
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.25);
   --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -144,6 +151,9 @@ html[data-theme="dark"] {
     --warning-tint: rgba(240, 187, 85, 0.12);
     --danger-tint: rgba(241, 125, 141, 0.12);
     --info-tint: rgba(131, 169, 237, 0.12);
+    --success-text: var(--success);
+    --warning-text: var(--warning);
+    --danger-text: var(--danger);
     --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.25);
     --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.45);
     --background: var(--page-bg);
@@ -326,19 +336,19 @@ body {
 }
 
 .layernet-status--success {
-  color: var(--success);
+  color: var(--success-text);
   background: var(--success-tint);
   border-color: transparent;
 }
 
 .layernet-status--warning {
-  color: var(--warning);
+  color: var(--warning-text);
   background: var(--warning-tint);
   border-color: transparent;
 }
 
 .layernet-status--danger {
-  color: var(--danger);
+  color: var(--danger-text);
   background: var(--danger-tint);
   border-color: transparent;
 }
