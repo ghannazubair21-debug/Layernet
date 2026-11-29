@@ -57,6 +57,13 @@ async function fetchWithSessionRetry(input: string, init?: RequestInit): Promise
   return fetch(input, init);
 }
 
+/** JSON request to a records API: one 401 retry, safe error messages, parsed body on success. */
+export async function requestRecordsJson<T>(input: string, init?: RequestInit): Promise<T> {
+  const response = await fetchWithSessionRetry(input, { cache: "no-store", ...init });
+  if (!response.ok) throw await failure(response);
+  return (await response.json()) as T;
+}
+
 const STATUS_FOR_DECISION: Record<TransactionDecision, Transaction["status"]> = { Clear: "Cleared", Review: "Reviewed", Block: "Flagged" };
 const RISK_FOR_DECISION: Record<TransactionDecision, RiskLevel> = { Clear: "Low", Review: "Medium", Block: "High" };
 
@@ -74,6 +81,7 @@ export function toUiTransaction(item: ServerTransactionItem): Transaction | null
   const { fact, latestPrimaryAssessment: assessment } = item;
   if (!assessment) return null;
   return {
+    recordId: fact.id,
     transactionId: fact.sourceTransactionId,
     timestamp: fact.eventTime,
     amount: fact.amount,

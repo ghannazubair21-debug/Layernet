@@ -40,6 +40,8 @@ export type TransactionRecord = {
 
 /** UI/history projection. Risk and workflow fields are kept separate from TransactionRecord input features. */
 export type Transaction = TransactionRecord & {
+  /** The workspace record's id (server mode only). Cases link transactions by this id, not by transactionId. */
+  recordId?: string;
   riskScore: number;
   risk: RiskLevel;
   status: "Cleared" | "Flagged" | "Reviewed";

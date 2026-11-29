@@ -15,6 +15,7 @@ import {
   AuditEventSchema,
   MembershipSchema,
   RiskAssessmentSchema,
+  RoleSchema,
   TransactionFactSchema,
   UserSchema,
   WorkspaceSchema,
@@ -154,6 +155,31 @@ export async function listMembershipsForUser(db: Database, userId: string): Prom
   return rows.map((row) => ({
     workspace: toWorkspace({ id: row.w_id, name: row.w_name, created_at: row.w_created_at }),
     membership: toMembership(row),
+  }));
+}
+
+/** A workspace member as other members see them: no identity-provider ids, only the name shown in the app. */
+export interface WorkspaceMember {
+  userId: string;
+  displayName: string;
+  role: Role;
+  disabled: boolean;
+}
+
+/** Everyone with a role in the workspace, by name. Used for case assignment and for naming case history actors. */
+export async function listWorkspaceMembers(db: Database, workspaceId: string): Promise<WorkspaceMember[]> {
+  const { rows } = await db.query(
+    `SELECT u.id, u.display_name, u.disabled_at, m.role
+     FROM memberships m JOIN users u ON u.id = m.user_id
+     WHERE m.workspace_id = $1
+     ORDER BY lower(u.display_name), u.id`,
+    [workspaceId],
+  );
+  return rows.map((row) => ({
+    userId: String(row.id),
+    displayName: String(row.display_name),
+    role: RoleSchema.parse(row.role),
+    disabled: row.disabled_at !== null && row.disabled_at !== undefined,
   }));
 }
 

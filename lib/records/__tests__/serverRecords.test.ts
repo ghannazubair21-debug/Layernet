@@ -27,7 +27,7 @@ afterEach(() => {
 describe("toUiTransaction", () => {
   it("maps a stored record to the history view, keeping pseudonyms and the stored decision", () => {
     expect(toUiTransaction(item())).toEqual({
-      transactionId: "TX-1", timestamp: "2026-11-28T10:00:00.000Z", amount: 50.5, type: "Purchase", currency: "PKR",
+      recordId: "8d7e6f5a-1b2c-4d3e-8f90-0a1b2c3d4e5f", transactionId: "TX-1", timestamp: "2026-11-28T10:00:00.000Z", amount: 50.5, type: "Purchase", currency: "PKR",
       accountId: `hmac1:${"a".repeat(64)}`, channel: "Web", riskScore: 72, risk: "Medium", status: "Reviewed",
     });
   });

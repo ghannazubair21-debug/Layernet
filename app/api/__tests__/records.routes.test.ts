@@ -44,6 +44,7 @@ const cases = await import("../cases/route");
 const caseById = await import("../cases/[id]/route");
 const caseEvents = await import("../cases/[id]/events/route");
 const legacyImport = await import("../imports/legacy/route");
+const workspace = await import("../workspace/route");
 
 let pg: PGlite;
 beforeAll(async () => {
@@ -207,6 +208,39 @@ describe("cases API", () => {
     state.subject = `user-${randomUUID()}`;
     expect((await caseById.GET(get(`/api/cases/${c.id}`), ctx(c.id))).status).toBe(404);
     expect((await cases.POST(post("/api/cases", { title: "steal", transactionIds: [fact.id] }))).status).toBe(422);
+  });
+});
+
+describe("workspace API", () => {
+  it("names the caller, their role and permissions, and the members of the current workspace only", async () => {
+    const owner = state.subject;
+    const ownerView = await (await workspace.GET(get("/api/workspace"))).json();
+    expect(ownerView.me).toMatchObject({ displayName: owner, role: "admin" });
+    expect(ownerView.me.permissions).toContain("case.close");
+    expect(ownerView.members).toEqual([{ userId: ownerView.me.userId, displayName: owner, role: "admin", disabled: false }]);
+
+    state.subject = `viewer-${randomUUID()}`;
+    await joinAs(owner, "viewer");
+    const response = await workspace.GET(get("/api/workspace"));
+    expect(response.status).toBe(200);
+    const viewerView = await response.json();
+    expect(viewerView.workspace.id).toBe(ownerView.workspace.id);
+    expect(viewerView.me.role).toBe("viewer");
+    expect(viewerView.me.permissions).toEqual(["transaction.read", "assessment.read", "case.read"]);
+    expect(viewerView.members.map((m: { role: string }) => m.role).sort()).toEqual(["admin", "viewer"]);
+    // Only what the app shows: no identity-provider issuer or subject.
+    expect(JSON.stringify(viewerView)).not.toContain("issuer.example.test");
+
+    state.subject = `stranger-${randomUUID()}`;
+    state.workspace = null;
+    const stranger = await (await workspace.GET(get("/api/workspace"))).json();
+    expect(stranger.workspace.id).not.toBe(ownerView.workspace.id);
+    expect(stranger.members).toHaveLength(1);
+  });
+
+  it("requires a session", async () => {
+    state.subject = "";
+    expect((await workspace.GET(get("/api/workspace"))).status).toBe(401);
   });
 });
 

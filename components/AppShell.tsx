@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   Activity,
   BarChart3,
+  Briefcase,
   FlaskConical,
   HeartPulse,
   History,
@@ -42,6 +43,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { label: "Analysis", href: "/analysis", icon: Search },
       { label: "History", href: "/history", icon: History },
+      { label: "Cases", href: "/cases", icon: Briefcase },
       { label: "Analytics", href: "/analytics", icon: BarChart3 },
     ],
   },
@@ -154,7 +156,7 @@ function SidebarContent({
             )}
             <ul className="space-y-0.5">
               {group.items.map(({ label, href, icon: Icon, also }) => {
-                const active = pathname === href || Boolean(also?.includes(pathname));
+                const active = pathname === href || pathname.startsWith(`${href}/`) || Boolean(also?.includes(pathname));
                 return (
                   <li key={href}>
                     <Link
