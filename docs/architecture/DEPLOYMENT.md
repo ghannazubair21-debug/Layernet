@@ -145,10 +145,20 @@ Either path is fine, and both fail closed rather than falling back to the owner 
 
 Records written while the switch is live stay in the database. Removing them is not part of a rollback; it needs the owner-defined deletion path (see DATABASE.md, Not done).
 
+## Assistant in Production (applied 2026-11-29, owner-approved)
+
+Phase 4 case assistance (D7) is on in Production. Both assistant routes (`/api/chat` and `/api/cases/{id}/assist`) use the key.
+
+- **What was changed:** `GOOGLE_GENERATIVE_AI_API_KEY` was added to **Production only**, as a Secret, from `.env.local` with `scripts/vercel-env-from-local.mjs` (value never printed). Production was then rebuilt from the same commit with `vercel redeploy <current production URL> --target production`. Preview and Development have no key.
+- **Unused variable:** an older `GEMINI_API_KEY` exists in Production and Preview. No code reads it; it was left untouched.
+- **Limits (shared by both routes):** 20 requests per user and 100 per workspace per 10 minutes; 2 at once per user and 10 in total; 600 output tokens and a 25 s timeout per reply.
+- **Verified live, signed in:** `/api/chat` reports `configured: true`. One case question on `VERIFY-CASE-2026-11-29-001`, sharing `VERIFY-PROD-2026-11-29-004`, got a reply. The case history gained one `ai_assist_used` event holding only provider, model and the shared record ID; the question text is not in the case data.
+- **Billing:** the key must stay on Google's free tier (no billing on its Google project). The owner checks this in Google AI Studio; it cannot be seen from Vercel.
+- **Turn it off:** `vercel rollback` to a deployment built without the key for an instant stop, or `vercel env rm GOOGLE_GENERATIVE_AI_API_KEY production --yes` and a redeploy. Either way both routes answer 503 ("Gemini API key is not configured.") and nothing is sent.
+
 ## Still blocking public production (not addressed by this switch)
 
 - **Clerk production instance:** it needs a custom domain, which Clerk does not allow on `*.vercel.app`. A domain may cost money, so this is the owner's decision.
 - **D5 retention:** OPEN.
 - **Owner credentials in Production:** the integration's owner `DATABASE_URL` is still present in the Production environment. The code does not read it, but a code-execution bug could. Removing it from Production, or limiting which environments the integration writes to, is a later hardening step for the owner to decide.
-- **Assistant:** Phase 4 case assistance (D7) is implemented and verified locally. Production has no `GOOGLE_GENERATIVE_AI_API_KEY`, so both assistant routes answer 503 there. (An older `GEMINI_API_KEY` exists in Production and Preview, but no code reads it.) Adding the key is a Production environment change that needs the owner's approval.
 - **Automatic deploys:** a merge to `main` deploys Production immediately. If merges should not go live automatically, that is a Vercel project setting for the owner to change.
