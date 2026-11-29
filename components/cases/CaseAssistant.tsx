@@ -3,7 +3,7 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useMemo, useState } from "react";
-import { describeChatError } from "@/components/AIChat";
+import { describeChatError } from "@/lib/chatErrors";
 import { describeFinishNote } from "@/lib/chatOutcome";
 import type { Transaction } from "@/lib/types";
 
