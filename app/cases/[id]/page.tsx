@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Briefcase } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import CaseAssistant from "@/components/cases/CaseAssistant";
 import Panel from "@/components/Panel";
 import EmptyState from "@/components/EmptyState";
 import RiskBadge from "@/components/RiskBadge";
@@ -58,7 +59,8 @@ function describeEvent(event: CaseEvent, name: (userId: string | null) => string
     case "transaction_linked": return `linked ${transaction(event.transactionId)}`;
     case "transaction_unlinked": return `removed ${transaction(event.transactionId)}`;
     case "case_closed": return `closed the case as ${DISPOSITION_LABELS[event.disposition]}`;
-    case "ai_assist_used": return `used AI assistance (${event.provider}, ${event.modelId}), sharing ${event.sharedTransactionIds.length} transaction(s)`;
+    case "ai_assist_used":
+      return `asked the AI assistant (${event.provider} ${event.modelId}), sharing ${event.sharedTransactionIds.map(transaction).join(", ") || "no transactions"}`;
   }
 }
 
@@ -340,6 +342,11 @@ function CaseView({ caseId }: { caseId: string }) {
     };
   }, [caseId]);
 
+  /** Re-reads the case (after assistant use, which the server records in the history). A failed refresh keeps what is shown. */
+  const reload = useCallback(() => {
+    fetchCase(caseId).then(setDetail).catch(() => undefined);
+  }, [caseId]);
+
   const byRecordId = useMemo(() => new Map(transactions.flatMap((t) => (t.recordId ? [[t.recordId, t] as const] : []))), [transactions]);
   const name = useCallback((userId: string | null) => memberName(context?.members ?? [], userId, context?.me.userId), [context]);
   const transactionLabel = useCallback((recordId: string) => byRecordId.get(recordId)?.transactionId ?? `record ${recordId.slice(0, 8)}…`, [byRecordId]);
@@ -413,6 +420,16 @@ function CaseView({ caseId }: { caseId: string }) {
               busy={busy}
             />
           </Panel>
+
+          {can("ai.assist") ? (
+            <Panel title="AI assistant" subtitle="Optional help from Google Gemini. Suggestions, not evidence.">
+              <CaseAssistant
+                caseId={item.id}
+                linked={item.transactionIds.map((recordId) => ({ recordId, transaction: byRecordId.get(recordId) }))}
+                onUsed={reload}
+              />
+            </Panel>
+          ) : null}
 
           <Panel title="History" subtitle="Every change is recorded and cannot be edited.">
             <Timeline events={detail.events} name={name} transaction={transactionLabel} />

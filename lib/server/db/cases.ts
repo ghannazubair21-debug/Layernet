@@ -201,6 +201,34 @@ export async function openCase(
   return (await getCase(db, candidate.workspaceId, candidate.id))!;
 }
 
+/**
+ * Records that AI assistance was used on a case and which of its transactions
+ * were shared (D7). Only the provider, model and transaction ids are stored:
+ * never the prompt or the reply. Must succeed before anything is sent to the
+ * provider. Not reachable through the case events route, so it cannot be
+ * forged or used to add other event types.
+ */
+export async function recordAiAssist(
+  db: Database,
+  actor: Actor,
+  caseId: string,
+  input: { provider: string; modelId: string; sharedTransactionIds: readonly string[] },
+  now: Date = new Date(),
+): Promise<CaseEvent> {
+  return db.transaction(async (tx) => {
+    await lockCase(tx, actor.workspaceId, caseId);
+    const linked = new Set(await linkedTransactionIds(tx, actor.workspaceId, caseId));
+    if (input.sharedTransactionIds.some((id) => !linked.has(id))) {
+      throw new CaseError(422, "Only transactions linked to this case can be shared.");
+    }
+    return appendEvent(
+      tx,
+      { workspaceId: actor.workspaceId, caseId, actorUserId: actor.actorUserId, occurredAt: now.toISOString() },
+      { type: "ai_assist_used", provider: input.provider, modelId: input.modelId, sharedTransactionIds: [...input.sharedTransactionIds] },
+    );
+  });
+}
+
 /** One requested change to an existing case. Closing uses `close`, never `status`. */
 export type CaseChange =
   | { kind: "comment"; body: string }

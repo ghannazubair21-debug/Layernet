@@ -150,5 +150,5 @@ Records written while the switch is live stay in the database. Removing them is 
 - **Clerk production instance:** it needs a custom domain, which Clerk does not allow on `*.vercel.app`. A domain may cost money, so this is the owner's decision.
 - **D5 retention:** OPEN.
 - **Owner credentials in Production:** the integration's owner `DATABASE_URL` is still present in the Production environment. The code does not read it, but a code-execution bug could. Removing it from Production, or limiting which environments the integration writes to, is a later hardening step for the owner to decide.
-- **Assistant:** stays off in deployments until Phase 4 (D7) is verified.
+- **Assistant:** Phase 4 case assistance (D7) is implemented and verified locally. Production has no `GOOGLE_GENERATIVE_AI_API_KEY`, so both assistant routes answer 503 there. (An older `GEMINI_API_KEY` exists in Production and Preview, but no code reads it.) Adding the key is a Production environment change that needs the owner's approval.
 - **Automatic deploys:** a merge to `main` deploys Production immediately. If merges should not go live automatically, that is a Vercel project setting for the owner to change.

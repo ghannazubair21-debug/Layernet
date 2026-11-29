@@ -54,6 +54,12 @@ erDiagram
 7. A case has `closedAt` and a `disposition` exactly when `status = closed`; status changes follow an explicit transition table; a transaction links to a case at most once.
 8. Only a case **disposition** (`confirmed_fraud` / `not_fraud` / `inconclusive`) is a human judgement. Scores, model outputs, and AI assistance never become labels.
 9. AI assistance is recorded as an `ai_assist_used` event listing which transactions were shared with the provider — not as evidence.
+   How Phase 4 meets D7 (`POST /api/cases/{id}/assist`, `ai.assist` + `case.read`):
+   - The analyst ticks 1–10 of the case's linked transactions; anything not linked to that case is refused (422).
+   - Only those records' own fields (source ID, time, amount, currency, type, channel, location) and their latest primary assessment (score, scale, semantics, decision, factors, limitations) are sent. Account and device references, record UUIDs, provenance, the case title, comments and other cases are never sent.
+   - The `ai_assist_used` event (provider, model, shared record IDs) is appended **before** the provider call; if it cannot be recorded, nothing is sent.
+   - Prompts and replies are not stored or logged; they exist only in the analyst's browser tab. The model gets no tools, so it cannot change a score or any record.
+   - Covered by `app/api/__tests__/caseAssist.route.test.ts` (real route and repository on PGlite as the runtime role).
 10. Currency is mandatory except for legacy local imports.
 11. Audit `details` are small scalars only — no secrets, prompts, or raw identifiers.
 

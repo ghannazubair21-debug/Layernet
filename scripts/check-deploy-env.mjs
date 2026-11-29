@@ -112,7 +112,7 @@ if (hosts.length === 0) block("LAYERNET_ALLOWED_HOSTS is not set: every browser 
 else ok(`LAYERNET_ALLOWED_HOSTS: ${hosts.join(", ")}.`);
 
 // Assistant (Phase 4 is not done; it stays off in deployments for now)
-if (env.GOOGLE_GENERATIVE_AI_API_KEY) warn("GOOGLE_GENERATIVE_AI_API_KEY is set: the assistant would be on before Phase 4 (D7) is verified.");
+if (env.GOOGLE_GENERATIVE_AI_API_KEY) warn("GOOGLE_GENERATIVE_AI_API_KEY is set: the assistant is on (Phase 4, D7: prompts and replies are not stored). Confirm the owner approved it for this environment.");
 else ok("Assistant is off (GOOGLE_GENERATIVE_AI_API_KEY not set).");
 
 if (flag("--connect") && runtime && !OWNER_LOGINS.has(runtime.login)) {
