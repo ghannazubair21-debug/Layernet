@@ -23,11 +23,11 @@ Six files, none missing, none unexpected.
 
 | File | Bytes | SHA-256 | Check |
 |---|---:|---|---|
-| `manifest.json` | 14,948 | `5d0189b4…ef64b20` | Matches Phase 13A/13B records |
-| `current_only_control.joblib` | 1,527 | `8c3dd169…72c8ad85` | Matches records and `manifest.json` |
-| `temporal_sgd_baseline.joblib` | 2,967 | `eaa89c5f…0da47dfb` | Matches records and `manifest.json` |
-| `temporal_transformer.pt` | 45,044 | `e20d084e…dd639a312` | Matches records and `manifest.json` |
-| `test-predictions-v1.csv.gz` | 63,212,730 | `b38d0712…cb064df9` | Matches Phase 13A record |
+| `manifest.json` | 14,948 | `5d0189b4…ef64b20` | Matches the Phase 14 export report |
+| `current_only_control.joblib` | 1,527 | `8c3dd169…72c8ad85` | Matches the Phase 13B replay report and `manifest.json` |
+| `temporal_sgd_baseline.joblib` | 2,967 | `eaa89c5f…0da47dfb` | Matches the Phase 13B replay report and `manifest.json` |
+| `temporal_transformer.pt` | 45,044 | `e20d084e…dd639a312` | Matches the Phase 13B replay report and `manifest.json` |
+| `test-predictions-v1.csv.gz` | 63,212,730 | `b38d0712…cb064df9` | Matches the Phase 14 export report |
 | `test-predictions-v1.manifest.json` | 8,682 | `e6d26b13…d5ea041` | **No independent record exists**; checked indirectly (§4) |
 
 - The dataset archive hash in `manifest.json` (`f7eef9ff…b596613d`) matches the verified PaySim archive.
@@ -76,3 +76,5 @@ Two read-only scripts, run with the project venv in isolated mode (`python -I`) 
 | B1 | **Resolved** (this report) |
 | B2, M1 | Open: dataset and target-entity decisions (owner) |
 | D5 | Open: retention (owner) |
+
+**Correction, 2026-12-01:** section 3 first attributed hashes to a "Phase 13A" record, which does not exist. The source labels now name the Phase 13B and Phase 14 reports. No hash or result changed.
