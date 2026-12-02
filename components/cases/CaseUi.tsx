@@ -3,9 +3,9 @@ import { cn } from "@/lib/utils";
 import { CASE_STATUS_LABELS, DISPOSITION_LABELS, type CaseDisposition, type CaseStatus } from "@/lib/records/cases";
 
 const STATUS_STYLES: Record<CaseStatus, string> = {
-  open: "bg-[var(--info-tint)] text-[var(--info)]",
-  in_review: "bg-[var(--warning-tint)] text-[var(--warning)]",
-  escalated: "bg-[var(--danger-tint)] text-[var(--danger)]",
+  open: "bg-[var(--info-tint)] text-[var(--info-text)]",
+  in_review: "bg-[var(--warning-tint)] text-[var(--warning-text)]",
+  escalated: "bg-[var(--danger-tint)] text-[var(--danger-text)]",
   closed: "bg-[var(--surface-strong)] text-[var(--muted-text)]",
 };
 

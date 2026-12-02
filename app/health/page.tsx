@@ -195,7 +195,7 @@ export default function HealthPage() {
               <span
                 className={
                   row.tone === "good"
-                    ? "ln-data text-xs text-[var(--success)]"
+                    ? "ln-data text-xs text-[var(--success-text)]"
                     : row.tone === "bad"
                       ? "ln-data text-xs text-[var(--danger)]"
                       : "ln-data text-xs text-[var(--muted-text)]"

@@ -98,7 +98,7 @@ function CasesPage() {
               onClick={() => setFilter(value)}
               className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                 filter === value
-                  ? "bg-[var(--primary)] text-white"
+                  ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
                   : "bg-[var(--surface-strong)] text-[var(--muted-text)] hover:text-[var(--text)]"
               }`}
             >

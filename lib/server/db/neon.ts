@@ -1,4 +1,4 @@
-import { Pool, type PoolClient } from "@neondatabase/serverless";
+import { neonConfig, Pool, type PoolClient } from "@neondatabase/serverless";
 import { DatabaseUnavailableError, type Database, type Row } from "./database";
 
 /**
@@ -42,9 +42,45 @@ export function resolveDatabaseUrl(env: Readonly<Record<string, string | undefin
   return connectionString;
 }
 
+/**
+ * Signed-in browser tests only: routes the driver through a local bridge to a
+ * throwaway Postgres (scripts/e2e). Returns null unless LAYERNET_E2E_DB_PROXY
+ * is set. If it is set, every condition below must hold or the connection is
+ * refused, so a stray flag can never redirect real traffic.
+ */
+export function resolveLocalTestProxy(connectionString: string, env: Readonly<Record<string, string | undefined>> = process.env): string | null {
+  const proxy = env.LAYERNET_E2E_DB_PROXY;
+  if (!proxy) return null;
+  let target: URL | null = null;
+  try {
+    target = new URL(connectionString);
+  } catch {
+    // Refused below.
+  }
+  const allowed =
+    env.NODE_ENV === "development" &&
+    !env.VERCEL &&
+    !env.VERCEL_ENV &&
+    /^127\.0\.0\.1:\d{1,5}$/.test(proxy) &&
+    target?.hostname === "127.0.0.1" &&
+    target.pathname === "/layernet_e2e" &&
+    // Connection-string options can override the host, so none are accepted.
+    target.search === "";
+  if (!allowed) {
+    throw new DatabaseUnavailableError("LAYERNET_E2E_DB_PROXY is only allowed for the local signed-in test database.");
+  }
+  return proxy;
+}
+
 function getPool(): Pool {
   if (pool) return pool;
   const connectionString = resolveDatabaseUrl();
+  const testProxy = resolveLocalTestProxy(connectionString);
+  if (testProxy) {
+    neonConfig.wsProxy = () => testProxy;
+    neonConfig.useSecureWebSocket = false;
+    neonConfig.pipelineConnect = false;
+  }
   pool = new Pool({ connectionString, max: 5 });
   // An idle pooled connection can fail in the background (for example when a
   // Free-plan Neon compute suspends). The pool reports that as an "error"

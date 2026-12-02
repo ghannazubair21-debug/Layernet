@@ -108,22 +108,22 @@ export default function SettingsPage() {
                   messages you explicitly submit.
                 </p>
                 {cleared ? (
-                  <p role="status" className="mt-3 text-sm font-medium text-[var(--success)]">
+                  <p role="status" className="mt-3 text-sm font-medium text-[var(--success-text)]">
                     Local vault cleared.
                   </p>
                 ) : confirming ? (
                   <div className="mt-3 rounded-lg bg-[var(--danger-tint)] p-3">
-                    <p className="text-sm text-[var(--danger)]">
+                    <p className="text-sm text-[var(--danger-text)]">
                       {loadError
                         ? "The saved records could not be read. Delete the local transaction store? This cannot be undone."
                         : `Delete all ${transactions.length} saved records? This cannot be undone.`}
                     </p>
-                    {clearError ? <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{clearError}</p> : null}
+                    {clearError ? <p role="alert" className="mt-2 text-sm text-[var(--danger-text)]">{clearError}</p> : null}
                     <div className="mt-2.5 flex gap-2">
                       <button
                         type="button"
                         onClick={() => void handleClear()}
-                        className="rounded-lg bg-[var(--danger)] px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
+                        className="rounded-lg bg-[var(--danger)] px-3 py-1.5 text-xs font-semibold text-[var(--surface)] transition-opacity hover:opacity-90"
                       >
                         Yes, clear everything
                       </button>

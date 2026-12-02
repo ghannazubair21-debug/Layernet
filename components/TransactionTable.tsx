@@ -22,9 +22,9 @@ export type TransactionSortKey = "timestamp" | "amount" | "riskScore";
 export type TransactionSort = { key: TransactionSortKey; dir: "asc" | "desc" };
 
 const STATUS_STYLES: Record<Transaction["status"], string> = {
-  Cleared: "bg-[var(--success-tint)] text-[var(--success)]",
-  Reviewed: "bg-[var(--warning-tint)] text-[var(--warning)]",
-  Flagged: "bg-[var(--danger-tint)] text-[var(--danger)]",
+  Cleared: "bg-[var(--success-tint)] text-[var(--success-text)]",
+  Reviewed: "bg-[var(--warning-tint)] text-[var(--warning-text)]",
+  Flagged: "bg-[var(--danger-tint)] text-[var(--danger-text)]",
 };
 
 function SortHeader({
