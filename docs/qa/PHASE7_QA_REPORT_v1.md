@@ -42,6 +42,8 @@ Signed in on `layernet.vercel.app`, GET requests only; nothing was created or ch
 
 ## 5. Coverage gap: signed-in browser journeys
 
+> **Update 2026-12-03:** closed by PR #25 (`e2e/signed-in`, 51 tests, local runs only). It uses a throwaway Postgres in Docker on 127.0.0.1 and a separate Clerk test app, so neither the Production database nor LayerNet's own Clerk instance is touched. The text below is the original gap as recorded.
+
 The E2E suite runs against the dev server in the auth **test-bypass** mode. That mode has no database session (DB-backed routes answer 503) and the app uses **local** records mode, so these journeys are **not exercised in a browser**:
 
 - Cases: list, open, link, comment, assign, status moves, close and reopen;
