@@ -2,6 +2,8 @@
 
 **Date:** 2026-12-01. **Basis:** phase-continuity audit at `main` `5d9aebd`. **Purpose:** LayerNet has used several phase numberings, and one number means different work in each. This file maps them. It renumbers no historical record and authorizes no work.
 
+**Update 2026-12-03 (`main` `ce846de`):** P-7 signed-in browser tests added by PR #25; P-1A, P-3 and P-7 rows, §6 and §7 updated. No other status changed.
+
 ## 1. Numberings
 
 | Prefix used here | Roadmap | Phases | Source |
@@ -56,14 +58,14 @@ Every merged PR from #5 to #23 shows no failed check.
 | Phase | Objective | Status | Evidence | Missing |
 |---|---|---|---|---|
 | P-0 | Repository reassessment | PARTIAL | Session records only | No committed report |
-| P-1A | Clerk authentication and authorization | COMPLETE | PR #11 | Clerk **development** instance; no signed-in browser test |
+| P-1A | Clerk authentication and authorization | COMPLETE | PR #11; signed-in browser tests PR #25 | Clerk **development** instance; no UI or API to invite members or change roles |
 | P-1B | Upstash shared limits | SUPERSEDED | Postgres limiter, owner decision 2026-11-28 (`AUTH_AND_LIMITS.md`), PR #11 | — |
 | P-2 | Neon persistence | COMPLETE | PRs #10, #12, #13, #15, #16 | Retention (D5) open; backups not verified |
-| P-3 | Legacy import and frontend integration | COMPLETE | PRs #14, #17 | No signed-in browser test |
+| P-3 | Legacy import and frontend integration | COMPLETE | PRs #14, #17; signed-in import test PR #25 | — |
 | P-4 | Authenticated Gemini | COMPLETE | PRs #18, #19 | Owner's free-tier billing check |
 | P-5 | ML verification **and Transformer integration** | PARTIAL | PRs #20, #23 (verification only) | Integration: no model input contract can be satisfied (RD-09) |
 | P-6 | Research and training when qualified | BLOCKED | Same gate as R-17 | Qualified dataset |
-| P-7 | Complete system QA and E2E | PARTIAL | PR #21, `docs/qa/PHASE7_QA_REPORT_v1.md` | Signed-in browser journeys (§5 there) |
+| P-7 | Complete system QA and E2E | COMPLETE (signed-in suite local only) | PR #21, `docs/qa/PHASE7_QA_REPORT_v1.md`; PR #25: `npm run e2e:signed-in`, 51 tests, five users, throwaway local Postgres and a separate Clerk test app | Signed-in suite does not run in CI (would need secrets in this public repository; owner decision) |
 | P-8 | Performance, deployment, production readiness | PARTIAL | PR #22, `docs/architecture/PERFORMANCE_AND_READINESS_v1.md` | Performance done; public production is NO-GO |
 
 ## 5. Other plans
@@ -79,10 +81,13 @@ Every merged PR from #5 to #23 shows no failed check.
 | ML (`unittest`) | 103 run: 101 passed, 2 skipped (no artifacts; Windows only) | CI, PR #23, 2026-11-29 |
 | Vitest | 350 passed | CI, PR #23 |
 | Playwright | 38 passed | CI, PR #23 |
+| Vitest | 366 passed (41 files) | CI, PR #25 |
+| Playwright | 38 passed | CI, PR #25 |
+| Playwright, signed in | 51 passed | Local, PR #25 (not run in CI) |
 
 ## 7. Execution order from here
 
-1. P-7 remainder: signed-in E2E (owner approves a Neon test branch and a Clerk test user).
+1. ~~P-7 remainder: signed-in E2E~~ Done in PR #25 with a throwaway local Postgres and a separate Clerk test app instead of a Neon test branch.
 2. P-8 owner items: Clerk production instance, D5, owner `DATABASE_URL` in Production, deploy-on-merge, monitoring, backups.
 3. R-17 / P-6 gate: owner chooses a dataset; qualify provenance, chronology, labels and leakage; then preregister; then run. Each step needs approval.
 4. P-5 remainder: integration, only if an input contract becomes satisfiable.

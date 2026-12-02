@@ -1,0 +1,18 @@
+# LayerNet Decision Register v1
+
+**Date:** 2026-12-03. **Basis:** strategic planning review at `main` `ce846de`. **Purpose:** lists the owner decisions that gate the remaining work. Every entry below is **OPEN**. The recommendation is the reviewer's and authorizes nothing. When the owner decides, record the date, the choice and the PR that carries it out.
+
+Data-contract decisions D1–D10 stay in `docs/architecture/DATA_CONTRACT_v1.md`. Research decisions D-001 to D-007 and RD-xx stay in `ml/research/`.
+
+| ID | Decision | Options | Recommendation | Effect of deferring | Status |
+|---|---|---|---|---|---|
+| DR-01 | Member and role management | a) Invite and role-change UI and API, audited; b) Clerk Organizations; c) keep one admin per workspace and document it | a | Roles exist (`lib/server/auth/access.ts`) but only the first-sign-in admin can be created without seeding the database | OPEN |
+| DR-02 | Hard delete (D6) and export (D8) | Build both; export only; document as future work | Build both, admin-only, audited | The data contract stays partly unimplemented | OPEN |
+| DR-03 | Dataset for new research (R-17, P-6) | Fraud Detection Handbook simulator, regenerated locally from its GPL-3.0 code; BankSim (CC BY-NC-SA 4.0); IBM TabFormer; none | Handbook simulator, BankSim as backup | R-17 and P-6 stay BLOCKED | OPEN |
+| DR-04 | Hosting a model for shadow scoring | Exported weights in a route (ONNX or TypeScript); separate Python service; offline batch | Exported weights in a route, shadow mode only | No research-to-application bridge | OPEN |
+| DR-05 | Counterparty column in `transaction_facts` | Add now; add with DR-03 work; never | Decide together with DR-03 | Recipient history stays impossible in the app | OPEN |
+| DR-06 | Behavioural intelligence | A) context only (current); B) validated score contribution; C) model input; D) hybrid | A now, D once a shadow model exists | None: A is current behaviour | OPEN |
+| DR-07 | Signed-in E2E in CI | Run in CI with a separate Clerk test app; keep local only | Not before `main` is protected | Signed-in suite stays local only | OPEN |
+| DR-08 | Currency in scoring | A) per-currency reference amount (rules v2); B) FX conversion; C) currency-blind, disclosed (current) | C for the FYP | Disclosed limitation stays (`CURRENCY_HANDLING_v1.md`) | OPEN |
+| DR-09 | Public production | Stay internal; go public after the `DEPLOYMENT.md` blockers are closed | Stay internal for the FYP | No public users | OPEN |
+| DR-10 | Thesis framing of the Transformer | Offline research contribution, not in live scoring; claim integration | Offline research contribution; title unchanged | Risk of an examiner challenge if wording drifts | OPEN |
