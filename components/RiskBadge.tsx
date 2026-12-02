@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils";
 export type RiskLevel = "Low" | "Medium" | "High";
 
 const RISK_STYLES: Record<RiskLevel, string> = {
-  Low: "bg-[var(--success-tint)] text-[var(--success)]",
-  Medium: "bg-[var(--warning-tint)] text-[var(--warning)]",
-  High: "bg-[var(--danger-tint)] text-[var(--danger)]",
+  Low: "bg-[var(--success-tint)] text-[var(--success-text)]",
+  Medium: "bg-[var(--warning-tint)] text-[var(--warning-text)]",
+  High: "bg-[var(--danger-tint)] text-[var(--danger-text)]",
 };
 
 const DOT_STYLES: Record<RiskLevel, string> = {

@@ -44,6 +44,7 @@ html[data-theme="light"] {
   --success-text: #1D6B48;
   --warning-text: #82520D;
   --danger-text: #A62F43;
+  --info-text: #355A99;
 
   /* Elevation */
   --shadow-1: 0 1px 2px rgba(40, 27, 39, 0.05);
@@ -102,6 +103,7 @@ html[data-theme="dark"] {
   --success-text: var(--success);
   --warning-text: var(--warning);
   --danger-text: var(--danger);
+  --info-text: var(--info);
 
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.25);
   --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -154,6 +156,7 @@ html[data-theme="dark"] {
     --success-text: var(--success);
     --warning-text: var(--warning);
     --danger-text: var(--danger);
+    --info-text: var(--info);
     --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.25);
     --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.45);
     --background: var(--page-bg);

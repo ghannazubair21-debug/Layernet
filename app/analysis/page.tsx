@@ -363,8 +363,8 @@ export default function Page() {
                           result.decision === "Block"
                             ? "text-[var(--danger)]"
                             : result.decision === "Review"
-                              ? "text-[var(--warning)]"
-                              : "text-[var(--success)]"
+                              ? "text-[var(--warning-text)]"
+                              : "text-[var(--success-text)]"
                         }
                       >
                         {result.decision}
@@ -440,7 +440,7 @@ export default function Page() {
               </div>
             )}
             {saveMessage ? (
-              <p role="status" className="mt-4 text-sm font-semibold text-[var(--success)]">{saveMessage}</p>
+              <p role="status" className="mt-4 text-sm font-semibold text-[var(--success-text)]">{saveMessage}</p>
             ) : null}
             {notices.length > 0 ? (
               <ul role="status" className="mt-2 space-y-1 rounded-lg border border-[var(--warning)]/40 bg-[var(--warning-tint)] px-4 py-3 text-sm text-[var(--text)]">
@@ -450,7 +450,7 @@ export default function Page() {
               </ul>
             ) : null}
             {submitError ? (
-              <p role="alert" className="mt-4 rounded-lg bg-[var(--danger-tint)] px-4 py-3 text-sm text-[var(--danger)]">
+              <p role="alert" className="mt-4 rounded-lg bg-[var(--danger-tint)] px-4 py-3 text-sm text-[var(--danger-text)]">
                 {submitError}
               </p>
             ) : null}

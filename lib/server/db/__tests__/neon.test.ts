@@ -14,7 +14,8 @@ class FakePool extends EventEmitter {
     return { rows: [{ ok: 1 }] };
   }
 }
-vi.mock("@neondatabase/serverless", () => ({ Pool: FakePool }));
+const neonConfig = vi.hoisted((): Record<string, unknown> => ({}));
+vi.mock("@neondatabase/serverless", () => ({ Pool: FakePool, neonConfig }));
 
 const SECRET_URL = "postgresql://user:s3cret-password@example-host.invalid/db";
 
@@ -69,6 +70,52 @@ describe("Neon adapter", () => {
     expect(error?.name).toBe("DatabaseUnavailableError");
     expect(error?.message).not.toContain("s3cret-password");
     expect(error?.message).not.toContain("example-host");
+  });
+
+  describe("local test proxy (LAYERNET_E2E_DB_PROXY)", () => {
+    const local = "postgresql://layernet_runtime:pw@127.0.0.1:55432/layernet_e2e";
+    const on: Record<string, string | undefined> = { NODE_ENV: "development", LAYERNET_E2E_DB_PROXY: "127.0.0.1:55433" };
+
+    it("is off unless the flag is set", async () => {
+      const { resolveLocalTestProxy } = await import("../neon");
+      expect(resolveLocalTestProxy(local, { NODE_ENV: "development" })).toBeNull();
+      expect(resolveLocalTestProxy(SECRET_URL, { NODE_ENV: "production", VERCEL: "1", VERCEL_ENV: "production" })).toBeNull();
+      expect(resolveLocalTestProxy(local, on)).toBe("127.0.0.1:55433");
+    });
+
+    const refused: [string, string, Record<string, string | undefined>][] = [
+      ["production build", local, { ...on, NODE_ENV: "production" }],
+      ["test environment", local, { ...on, NODE_ENV: "test" }],
+      ["unset NODE_ENV", local, { ...on, NODE_ENV: undefined }],
+      ["Vercel", local, { ...on, VERCEL: "1" }],
+      ["Vercel Production", local, { ...on, VERCEL_ENV: "production" }],
+      ["Vercel Preview", local, { ...on, VERCEL_ENV: "preview" }],
+      ["remote database", SECRET_URL, on],
+      ["lookalike host", local.replace("127.0.0.1", "127.0.0.1.example.invalid"), on],
+      ["host override in options", local + "?host=example.invalid", on],
+      ["other database name", local.replace("layernet_e2e", "neondb"), on],
+      ["invalid connection string", "not a url", on],
+      ["remote proxy", local, { ...on, LAYERNET_E2E_DB_PROXY: "proxy.example.invalid:443" }],
+      ["proxy with a path", local, { ...on, LAYERNET_E2E_DB_PROXY: "127.0.0.1:1/x" }],
+      ["proxy with credentials", local, { ...on, LAYERNET_E2E_DB_PROXY: "127.0.0.1:1@example.invalid" }],
+    ];
+    it.each(refused)("refuses the flag: %s", async (_name, url, env) => {
+      const { resolveLocalTestProxy } = await import("../neon");
+      expect(() => resolveLocalTestProxy(url, env)).toThrow(/only allowed for the local signed-in test database/);
+    });
+
+    it("never changes driver settings without the flag, and opens no pool when refused", async () => {
+      const { getDatabase, resetDatabasePoolForTests } = await import("../neon");
+      await getDatabase().query("SELECT 1");
+      expect(neonConfig).toEqual({});
+
+      resetDatabasePoolForTests();
+      pools.length = 0;
+      vi.stubEnv("LAYERNET_E2E_DB_PROXY", "127.0.0.1:55433");
+      await expect(getDatabase().query("SELECT 1")).rejects.toMatchObject({ name: "DatabaseUnavailableError" });
+      expect(pools).toHaveLength(0);
+      expect(neonConfig).toEqual({});
+    });
   });
 
   it("handles idle connection errors instead of crashing, and never logs connection details", async () => {

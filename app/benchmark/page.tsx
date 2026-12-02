@@ -192,7 +192,7 @@ export default function BenchmarkPage() {
           </div>
         ) : null}
         {notice ? <p role="status" className="mt-2 text-sm text-[var(--muted-text)]">{notice}</p> : null}
-        {error ? <p role="alert" className="mt-2 rounded-lg bg-[var(--danger-tint)] px-3 py-2 text-sm text-[var(--danger)]">{error}</p> : null}
+        {error ? <p role="alert" className="mt-2 rounded-lg bg-[var(--danger-tint)] px-3 py-2 text-sm text-[var(--danger-text)]">{error}</p> : null}
       </Panel>
 
       {result ? (

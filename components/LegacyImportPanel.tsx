@@ -205,11 +205,11 @@ export default function LegacyImportPanel({ savedTransactionIds }: { savedTransa
         <div className="mt-4 border-t border-[var(--border)] pt-3">
           {confirmingClear ? (
             <div className="rounded-lg bg-[var(--danger-tint)] p-3">
-              <p className="text-sm text-[var(--danger)]">
+              <p className="text-sm text-[var(--danger-text)]">
                 Delete this browser&apos;s copy of its history? Records already imported into your workspace stay saved. This cannot be undone.
               </p>
               <div className="mt-2.5 flex gap-2">
-                <button type="button" onClick={() => void clearBrowserCopy()} className="rounded-lg bg-[var(--danger)] px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90">
+                <button type="button" onClick={() => void clearBrowserCopy()} className="rounded-lg bg-[var(--danger)] px-3 py-1.5 text-xs font-semibold text-[var(--surface)] transition-opacity hover:opacity-90">
                   Yes, clear this browser&apos;s copy
                 </button>
                 <button type="button" onClick={() => setConfirmingClear(false)} className="layernet-button px-3 py-1.5 text-xs">

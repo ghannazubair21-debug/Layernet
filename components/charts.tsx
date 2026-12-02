@@ -74,7 +74,7 @@ export function DonutChart({
     <div className="@container w-full">
     <div className="flex flex-col items-center gap-5 @sm:flex-row @sm:items-center @sm:gap-8">
       <div className="relative shrink-0" style={{ width: size, height: size }}>
-        <svg viewBox="0 0 100 100" width={size} height={size} role="img" aria-describedby={tableId}>
+        <svg viewBox="0 0 100 100" width={size} height={size} role="group" aria-label="Distribution chart" aria-describedby={tableId}>
           <circle cx="50" cy="50" r={radius} fill="none" stroke="var(--surface-strong)" strokeWidth="12" />
           {data.map((item, index) => {
             if (item.value === 0) return null;
@@ -93,6 +93,7 @@ export function DonutChart({
                 strokeDashoffset={-currentOffset}
                 transform="rotate(-90 50 50)"
                 tabIndex={0}
+                role="img"
                 aria-label={`${item.label}: ${item.value} (${Math.round((item.value / total) * 100)}%)`}
                 onMouseEnter={() => setActive(index)}
                 onMouseLeave={() => setActive(null)}
@@ -231,7 +232,7 @@ export function TrendChart({ points, height = 230 }: { points: TrendPoint[]; hei
         {hovered ? `${hovered.id}: score ${hovered.score} of 100 at ${timeFormatter.format(new Date(hovered.t))} UTC` : ""}
       </p>
       {width > 0 && (
-        <svg width={width} height={height} role="img" aria-describedby={tableId}>
+        <svg width={width} height={height} role="img" aria-label="Priority score over time" aria-describedby={tableId}>
           {[0, 25, 50, 75, 100].map((tick) => (
             <g key={tick}>
               <line

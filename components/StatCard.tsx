@@ -18,11 +18,11 @@ export default function StatCard({
 }) {
   const toneClass =
     tone === "high"
-      ? "bg-[var(--danger-tint)] text-[var(--danger)]"
+      ? "bg-[var(--danger-tint)] text-[var(--danger-text)]"
       : tone === "warning"
-        ? "bg-[var(--warning-tint)] text-[var(--warning)]"
+        ? "bg-[var(--warning-tint)] text-[var(--warning-text)]"
         : tone === "success"
-          ? "bg-[var(--success-tint)] text-[var(--success)]"
+          ? "bg-[var(--success-tint)] text-[var(--success-text)]"
           : tone === "neutral"
           ? "bg-[var(--surface-strong)] text-[var(--muted-text)]"
           : "bg-[var(--rose-tint)] text-[var(--primary)]";
