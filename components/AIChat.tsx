@@ -2,6 +2,7 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
+import { workspaceHeaders } from "@/lib/records/workspaceSelection";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { describeFinishNote } from "@/lib/chatOutcome";
 import { describeChatError } from "@/lib/chatErrors";
@@ -28,7 +29,7 @@ export default function AIChat() {
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const { messages, status, stop, error, sendMessage, regenerate } = useChat({
-    transport: new DefaultChatTransport({ api: "/api/chat" }),
+    transport: new DefaultChatTransport({ api: "/api/chat", headers: workspaceHeaders }),
   });
 
   const lastAssistantText = useMemo(() => {

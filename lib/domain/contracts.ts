@@ -60,6 +60,9 @@ export const MembershipSchema = z.object({
 });
 export type Membership = z.infer<typeof MembershipSchema>;
 
+/** Request header a signed-in client sends to choose the workspace a request acts in. */
+export const WORKSPACE_HEADER = "x-layernet-workspace";
+
 export const PERMISSIONS = [
   "transaction.read",
   "transaction.create",

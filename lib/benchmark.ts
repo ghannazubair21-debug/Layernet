@@ -1,5 +1,7 @@
 /** Client-side types and fetch helper for the ULB benchmark replay API. Inference runs server-side only. */
 
+import { workspaceHeaders } from "@/lib/records/workspaceSelection";
+
 export type BenchmarkMetrics = {
   pr_auc: number;
   average_precision: number;
@@ -89,7 +91,7 @@ export async function runBenchmark(csv: string, signal?: AbortSignal): Promise<B
   try {
     response = await fetch("/api/benchmark", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...workspaceHeaders() },
       body: JSON.stringify({ csv }),
       signal,
     });

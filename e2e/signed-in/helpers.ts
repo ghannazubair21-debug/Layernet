@@ -17,6 +17,8 @@ export function required(name: string): string {
 }
 
 export const sharedWorkspaceId = () => required("LAYERNET_E2E_WORKSPACE_ID");
+/** A second workspace where only the lead is a member, as a viewer. */
+export const secondWorkspaceId = () => required("LAYERNET_E2E_SECOND_WORKSPACE_ID");
 export const userIdOf = (role: Exclude<Role, "outsider">): string =>
   (JSON.parse(required("LAYERNET_E2E_USER_IDS")) as Record<string, string>)[role];
 

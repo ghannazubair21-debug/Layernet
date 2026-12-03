@@ -4,10 +4,14 @@ import {
   RecordsApiError,
   SESSION_REFRESH_WAIT_MS,
   fetchServerTransactions,
+  importLegacyBatch,
   recordTransaction,
   toUiTransaction,
   type ServerTransactionItem,
 } from "../serverRecords";
+import { WORKSPACE_HEADER } from "@/lib/domain/contracts";
+import { fetchCases } from "../cases";
+import { getSelectedWorkspaceId, readWorkspaceNotice, setSelectedWorkspaceId } from "../workspaceSelection";
 
 const item = (overrides: { decision?: "Clear" | "Review" | "Block"; currency?: string | null; legacy?: boolean } = {}): ServerTransactionItem => ({
   fact: {
@@ -95,5 +99,59 @@ describe("session refresh", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("workspace scope", () => {
+  const SELECTED = "3d7e6f5a-1b2c-4d3e-8f90-0a1b2c3d4e5f";
+  afterEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  it("sends no workspace header while the default workspace is in use", async () => {
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => Response.json({ items: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    await fetchServerTransactions();
+    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).has(WORKSPACE_HEADER)).toBe(false);
+  });
+
+  it("sends the selected workspace on reads, writes, imports and case calls", async () => {
+    setSelectedWorkspaceId(SELECTED);
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url) =>
+      url.startsWith("/api/imports")
+        ? Response.json({ importBatchId: "b", received: 0, imported: 0, duplicates: [], rejected: [], referencesDropped: 0 })
+        : url.startsWith("/api/cases")
+          ? Response.json({ items: [] })
+          : Response.json({ items: [], analysis: null }, { status: 201 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await fetchServerTransactions();
+    await recordTransaction({ transactionId: "TX-1", timestamp: "2026-11-28T10:00:00.000Z", amount: 1, currency: "USD", type: "Purchase" });
+    await importLegacyBatch([]);
+    await fetchCases();
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    for (const [, init] of fetchMock.mock.calls) {
+      const headers = new Headers(init?.headers);
+      expect(headers.get(WORKSPACE_HEADER)).toBe(SELECTED);
+    }
+    // A write keeps its own headers next to the workspace header.
+    expect(new Headers(fetchMock.mock.calls[1][1]?.headers).get("content-type")).toBe("application/json");
+  });
+
+  it("drops a workspace the server no longer recognises and says how to recover", async () => {
+    setSelectedWorkspaceId(SELECTED);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "Workspace not found." }, { status: 404 })));
+    const error = await fetchServerTransactions().catch((e: unknown) => e);
+    expect(error).toMatchObject({ status: 404 });
+    expect((error as Error).message).toMatch(/no longer available.*default workspace/);
+    expect(getSelectedWorkspaceId()).toBeNull();
+    expect(readWorkspaceNotice()).toMatch(/default workspace/);
+  });
+
+  it("keeps the selection when a record, not the workspace, is missing", async () => {
+    setSelectedWorkspaceId(SELECTED);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "Case not found." }, { status: 404 })));
+    await expect(fetchCases()).rejects.toMatchObject({ status: 404, message: "Case not found." });
+    expect(getSelectedWorkspaceId()).toBe(SELECTED);
   });
 });

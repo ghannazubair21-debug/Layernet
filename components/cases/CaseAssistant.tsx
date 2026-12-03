@@ -2,6 +2,7 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
+import { workspaceHeaders } from "@/lib/records/workspaceSelection";
 import { useMemo, useState } from "react";
 import { describeChatError } from "@/lib/chatErrors";
 import { describeFinishNote } from "@/lib/chatOutcome";
@@ -34,7 +35,7 @@ export default function CaseAssistant({
   const [inputError, setInputError] = useState<string>();
   const [shareError, setShareError] = useState<string>();
 
-  const transport = useMemo(() => new DefaultChatTransport({ api: `/api/cases/${encodeURIComponent(caseId)}/assist` }), [caseId]);
+  const transport = useMemo(() => new DefaultChatTransport({ api: `/api/cases/${encodeURIComponent(caseId)}/assist`, headers: workspaceHeaders }), [caseId]);
   const { messages, status, stop, error, sendMessage, regenerate } = useChat({
     transport,
     onFinish: () => onUsed(),

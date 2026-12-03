@@ -1,4 +1,4 @@
-import { api, expect, open, openCase, saveTransaction, sharedWorkspaceId, test, transactionInput, unique, userIdOf } from "./helpers";
+import { api, expect, open, openCase, saveTransaction, secondWorkspaceId, sharedWorkspaceId, test, transactionInput, unique, userIdOf } from "./helpers";
 
 test("a first sign-in creates a private workspace that shows nothing from another one", async ({ as }) => {
   const lead = await as("lead");
@@ -90,4 +90,59 @@ test("the same transaction id can exist in two workspaces without meeting", asyn
   expect([a.status, b.status]).toEqual([201, 201]);
   expect((await api(lead, "GET", `/api/transactions/${a.body.fact.id}`)).body.fact.amount).toBe(111);
   expect((await api(outsider, "GET", `/api/transactions/${b.body.fact.id}`)).body.fact.amount).toBe(222);
+});
+
+test("the workspace switcher moves a member between their workspaces and nothing crosses over", async ({ as }) => {
+  const lead = await as("lead");
+  const theirs = await saveTransaction(lead);
+  const listed = await api(lead, "GET", "/api/workspaces");
+  expect(listed.status).toBe(200);
+  expect(listed.body.defaultWorkspaceId).toBe(sharedWorkspaceId());
+  expect(listed.body.workspaces.map((entry: { id: string; role: string }) => [entry.id, entry.role])).toEqual([
+    [sharedWorkspaceId(), "lead"],
+    [secondWorkspaceId(), "viewer"],
+  ]);
+
+  const theirRow = () => lead.getByRole("button", { name: `View details for ${theirs.id}` });
+  await open(lead, "/history");
+  await expect(theirRow()).toBeVisible();
+  const workspace = lead.getByLabel("Workspace");
+  await expect(workspace).toHaveValue(sharedWorkspaceId());
+
+  // Every workspace-scoped request after the switch names the second workspace.
+  const scoped: string[] = [];
+  lead.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/") && !request.url().includes("/api/workspaces")) {
+      scoped.push(request.headers()["x-layernet-workspace"] ?? "none");
+    }
+  });
+  await workspace.selectOption(secondWorkspaceId());
+  await Promise.all([lead.waitForEvent("load"), lead.getByRole("button", { name: "Switch" }).click()]);
+  await lead.waitForLoadState("networkidle");
+  await expect(lead.getByLabel("Workspace")).toHaveValue(secondWorkspaceId());
+  await expect(theirRow()).toHaveCount(0);
+  expect(scoped.length).toBeGreaterThan(0);
+  expect(new Set(scoped)).toEqual(new Set([secondWorkspaceId()]));
+
+  // The role follows the workspace: a viewer there cannot record a transaction.
+  const asSecond = { "x-layernet-workspace": secondWorkspaceId() };
+  expect((await api(lead, "GET", "/api/workspace", undefined, asSecond)).body.me.role).toBe("viewer");
+  expect((await api(lead, "POST", "/api/transactions", transactionInput(unique("TX-VIEWER")), asSecond)).status).toBe(403);
+
+  // Back to the default workspace: its records return.
+  await lead.getByLabel("Workspace").selectOption(sharedWorkspaceId());
+  await Promise.all([lead.waitForEvent("load"), lead.getByRole("button", { name: "Switch" }).click()]);
+  await lead.waitForLoadState("networkidle");
+  await expect(theirRow()).toBeVisible();
+});
+
+test("a selected workspace that is not the user's falls back to the default with a notice", async ({ as }) => {
+  const outsider = await as("outsider");
+  await open(outsider, "/");
+  await outsider.evaluate((id) => window.sessionStorage.setItem("layernet-workspace", id), sharedWorkspaceId());
+  await outsider.reload();
+  await expect(outsider.getByRole("status").filter({ hasText: "no longer available to you" })).toBeVisible({ timeout: 30_000 });
+  expect(await outsider.evaluate(() => window.sessionStorage.getItem("layernet-workspace"))).toBeNull();
+  // One workspace: no selector.
+  await expect(outsider.getByLabel("Workspace")).toHaveCount(0);
 });

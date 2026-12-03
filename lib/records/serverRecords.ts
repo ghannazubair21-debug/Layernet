@@ -1,10 +1,12 @@
 /**
  * Browser client for the workspace records APIs (app/api/transactions,
- * app/api/imports/legacy). Only plain fetch calls: the session cookie
- * authenticates, the server authorizes, scores and pseudonymizes.
+ * app/api/imports/legacy, and app/api/cases through requestRecordsJson). Only
+ * plain fetch calls: the session cookie authenticates, the selected workspace
+ * travels in a header, the server authorizes, scores and pseudonymizes.
  */
 import type { RiskAssessment, TransactionFact } from "@/lib/domain/contracts";
 import type { AnalysisResult, RiskLevel, Transaction, TransactionDecision, TransactionRecord } from "@/lib/types";
+import { WORKSPACE_NOT_FOUND, dropUnavailableWorkspace, workspaceHeaders } from "./workspaceSelection";
 
 export class RecordsApiError extends Error {
   constructor(
@@ -39,22 +41,36 @@ async function failure(response: Response): Promise<RecordsApiError> {
   } catch {
     // Keep the fallback; never surface raw response text.
   }
+  if (response.status === 404 && message === WORKSPACE_NOT_FOUND && dropUnavailableWorkspace()) {
+    message = "The selected workspace is no longer available to you. Reload the page to continue in your default workspace.";
+  }
   return response.status === 409 ? new DuplicateTransactionError(message) : new RecordsApiError(response.status, message);
 }
 
 /** Clerk refreshes its short-lived session token in the background; give it this long before treating a 401 as signed out. */
 export const SESSION_REFRESH_WAIT_MS = 1200;
 
+/** Adds the selected workspace's header; the request is unchanged when the default workspace is in use. */
+function scopedToWorkspace(init: RequestInit | undefined): RequestInit | undefined {
+  const scope = workspaceHeaders();
+  if (Object.keys(scope).length === 0) return init;
+  const headers = new Headers(init?.headers);
+  for (const [name, value] of Object.entries(scope)) headers.set(name, value);
+  return { ...init, headers };
+}
+
 /**
- * fetch with one retry on 401. A page opened after the session token expired
- * can race the token refresh; a genuine sign-out still fails on the retry.
- * A 401 means the request was not run, so repeating it cannot double-write.
+ * fetch in the selected workspace, with one retry on 401. A page opened after
+ * the session token expired can race the token refresh; a genuine sign-out
+ * still fails on the retry. A 401 means the request was not run, so repeating
+ * it cannot double-write.
  */
 async function fetchWithSessionRetry(input: string, init?: RequestInit): Promise<Response> {
-  const response = await fetch(input, init);
+  const scoped = scopedToWorkspace(init);
+  const response = await fetch(input, scoped);
   if (response.status !== 401) return response;
   await new Promise((resolve) => setTimeout(resolve, SESSION_REFRESH_WAIT_MS));
-  return fetch(input, init);
+  return fetch(input, scoped);
 }
 
 /** JSON request to a records API: one 401 retry, safe error messages, parsed body on success. */
