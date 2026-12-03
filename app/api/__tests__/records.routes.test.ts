@@ -21,10 +21,11 @@ vi.mock("@/lib/server/db/neon", () => ({ getDatabase: () => state.db }));
 vi.mock("@/lib/server/auth/requestAccess", async () => {
   const { resolveAccess, requirePermission, AccessError } = await import("@/lib/server/auth/access");
   return {
-    authorizeRequest: async (_request: Request, permission: Permission) => {
+    authorizeRequest: async (request: Request, permission: Permission) => {
       if (!state.subject) return { ok: false, response: Response.json({ error: "Sign in required." }, { status: 401 }) };
       try {
-        const access = await resolveAccess(state.db, { issuer: "https://issuer.example.test", subject: state.subject }, state.workspace, async () => ({ displayName: state.subject }));
+        const requested = state.workspace ?? request.headers.get("x-layernet-workspace");
+        const access = await resolveAccess(state.db, { issuer: "https://issuer.example.test", subject: state.subject }, requested, async () => ({ displayName: state.subject }));
         requirePermission(access, permission);
         return { ok: true, principal: { userKey: access.user.id, workspaceKey: access.workspace.id, role: access.role, access } };
       } catch (error) {
@@ -45,6 +46,7 @@ const caseById = await import("../cases/[id]/route");
 const caseEvents = await import("../cases/[id]/events/route");
 const legacyImport = await import("../imports/legacy/route");
 const workspace = await import("../workspace/route");
+const workspaces = await import("../workspaces/route");
 
 let pg: PGlite;
 beforeAll(async () => {
@@ -241,6 +243,55 @@ describe("workspace API", () => {
   it("requires a session", async () => {
     state.subject = "";
     expect((await workspace.GET(get("/api/workspace"))).status).toBe(401);
+  });
+});
+
+describe("workspaces API (switcher)", () => {
+  type Listed = { defaultWorkspaceId: string; workspaces: Array<{ id: string; name: string; role: string }> };
+
+  it("lists only the caller's own workspaces, with their role in each", async () => {
+    const owner = state.subject;
+    const ownerList = (await (await workspaces.GET(get("/api/workspaces"))).json()) as Listed;
+    expect(ownerList.workspaces).toHaveLength(1);
+    expect(ownerList.workspaces[0]).toMatchObject({ id: ownerList.defaultWorkspaceId, role: "admin" });
+
+    state.subject = `member-${randomUUID()}`;
+    const ownDefault = ((await (await workspaces.GET(get("/api/workspaces"))).json()) as Listed).defaultWorkspaceId;
+    await joinAs(owner, "analyst");
+    state.workspace = null;
+    const response = await workspaces.GET(get("/api/workspaces"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const memberList = (await response.json()) as Listed;
+    // The oldest membership stays the default; the joined workspace is listed after it.
+    expect(memberList.defaultWorkspaceId).toBe(ownDefault);
+    expect(memberList.workspaces.map(({ id, role }) => ({ id, role }))).toEqual([
+      { id: ownDefault, role: "admin" },
+      { id: ownerList.defaultWorkspaceId, role: "analyst" },
+    ]);
+    expect(Object.keys(memberList.workspaces[0]).sort()).toEqual(["id", "name", "role"]);
+    expect(JSON.stringify(memberList)).not.toContain("issuer.example.test");
+
+    state.subject = `stranger-${randomUUID()}`;
+    const strangerList = (await (await workspaces.GET(get("/api/workspaces"))).json()) as Listed;
+    expect(strangerList.workspaces.map((entry) => entry.id)).not.toContain(ownerList.defaultWorkspaceId);
+    expect(strangerList.workspaces).toHaveLength(1);
+  });
+
+  it("still lists the caller's workspaces when the requested one is not theirs", async () => {
+    const outsiderWorkspace = ((await (await workspaces.GET(get("/api/workspaces"))).json()) as Listed).defaultWorkspaceId;
+    state.subject = `other-${randomUUID()}`;
+    const request = new Request(`${ORIGIN}/api/workspaces`, { headers: { host: "localhost:3000", "x-layernet-workspace": outsiderWorkspace } });
+    // The same header on any other route is refused: the workspace is not theirs.
+    expect((await workspace.GET(new Request(request.url, { headers: request.headers }))).status).toBe(404);
+    const response = await workspaces.GET(request);
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as Listed).workspaces.map((entry) => entry.id)).not.toContain(outsiderWorkspace);
+  });
+
+  it("requires a session", async () => {
+    state.subject = "";
+    expect((await workspaces.GET(get("/api/workspaces"))).status).toBe(401);
   });
 });
 

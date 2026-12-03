@@ -1,13 +1,12 @@
 import "server-only";
 import { auth, currentUser } from "@clerk/nextjs/server";
-import type { Permission, Role } from "@/lib/domain/contracts";
+import { WORKSPACE_HEADER, type Permission, type Role } from "@/lib/domain/contracts";
 import { DatabaseUnavailableError } from "@/lib/server/db/database";
 import { getDatabase } from "@/lib/server/db/neon";
 import { AccessError, requirePermission, resolveAccess, type AccessContext } from "./access";
 import { TEST_BYPASS_IDENTITY, authMode, isLoopbackHost } from "./mode";
 
-/** Header a client sends to choose the workspace a request acts in. */
-export const WORKSPACE_HEADER = "x-layernet-workspace";
+export { WORKSPACE_HEADER };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 

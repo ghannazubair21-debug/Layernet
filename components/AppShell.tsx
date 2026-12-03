@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import AccountControl from "@/components/AccountControl";
+import WorkspaceSwitcher from "@/components/WorkspaceSwitcher";
 import { DEV_LABS_ENABLED } from "@/lib/devLabs";
 
 // The assistant (and the AI SDK with it) is downloaded only when the panel is first opened, not on every page.
@@ -218,6 +219,7 @@ function SidebarContent({
       </nav>
 
       <div className={cn("space-y-3 border-t border-white/10 px-3 py-4", compact && "px-2")}>
+        {authEnabled && !compact && <WorkspaceSwitcher />}
         {authEnabled && <AccountControl compact={compact} />}
         {!compact && <ThemeControl />}
         {!compact && (

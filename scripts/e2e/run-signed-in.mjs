@@ -50,7 +50,10 @@ try {
 
   // Viewer, analyst, lead and admin share one workspace. The outsider is left
   // out on purpose, so the app's own first-sign-in path creates theirs.
+  // The lead is also a viewer in a second workspace, joined later, so the
+  // shared one stays their default and the workspace switcher has two entries.
   const workspaceId = randomUUID();
+  const secondWorkspaceId = randomUUID();
   /** @type {Record<string, string>} */
   const userIds = {};
   await withClient(database.ownerUrl, async (client) => {
@@ -66,6 +69,11 @@ try {
         workspaceId, userId, role, userIds.admin,
       ]);
     }
+    await client.query("INSERT INTO workspaces (id, name) VALUES ($1, $2)", [secondWorkspaceId, "E2E second workspace"]);
+    await client.query(
+      "INSERT INTO memberships (workspace_id, user_id, role, granted_by, granted_at) VALUES ($1, $2, 'viewer', $3, now() + interval '1 minute')",
+      [secondWorkspaceId, userIds.lead, userIds.admin],
+    );
   });
   console.log("Throwaway database ready and seeded.");
 
@@ -81,6 +89,7 @@ try {
       LAYERNET_PSEUDONYM_KEY: randomBytes(32).toString("hex"),
       LAYERNET_E2E_PORT: String(PORT),
       LAYERNET_E2E_WORKSPACE_ID: workspaceId,
+      LAYERNET_E2E_SECOND_WORKSPACE_ID: secondWorkspaceId,
       LAYERNET_E2E_USER_IDS: JSON.stringify(userIds),
       LAYERNET_E2E_STATE_DIR: stateDir,
     },
