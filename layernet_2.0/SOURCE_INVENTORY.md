@@ -8,7 +8,7 @@ Origin key, relative to the main LayerNet project at the repository root:
 - **New**: written for this prototype. Mostly simplifications of a main-project
   feature for the 40% scope.
 
-Paths are relative to `layernet0.2_folder/`.
+Paths are relative to `layernet_2.0/`.
 
 ## L1 — Presentation
 

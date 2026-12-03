@@ -18,7 +18,7 @@ needs a Postgres database. These steps use Neon. On Vercel the app reads only
 
 1. Create a **new** Neon project, for example `layernet-fyp1-demo`. Do not reuse
    the main LayerNet database.
-2. Copy its owner connection string. Put it in `layernet0.2_folder/.env.local`
+2. Copy its owner connection string. Put it in `layernet_2.0/.env.local`
    **on your own machine only**:
 
    ```
@@ -54,7 +54,7 @@ In the Vercel dashboard choose **Add New → Project** and import
 |---|---|
 | Project name | e.g. `layernet-fyp1-demo` (not the existing LayerNet project) |
 | Production branch | `fyp-40-percent-demo` (Settings → Git, after creation) |
-| **Root Directory** | `layernet0.2_folder` |
+| **Root Directory** | `layernet_2.0` |
 | Framework preset | Next.js |
 | Install command | `npm install` (default) |
 | Build command | `npm run build` (default) |

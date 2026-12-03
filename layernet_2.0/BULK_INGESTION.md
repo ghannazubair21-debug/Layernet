@@ -294,7 +294,7 @@ Residual risks:
 From the repository on branch `feat/fyp1-bulk-ingestion`:
 
 ```powershell
-cd .\layernet0.2_folder
+cd .\layernet_2.0
 ```
 
 ```powershell

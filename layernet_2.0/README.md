@@ -63,7 +63,7 @@ git clone --branch fyp-40-percent-demo https://github.com/ghannazubair21-debug/L
 ```
 
 ```powershell
-cd .\LayerNet-FYP1\layernet0.2_folder
+cd .\LayerNet-FYP1\layernet_2.0
 ```
 
 ```powershell
@@ -126,7 +126,7 @@ npm run typecheck
 | Optional hosted deployment (Vercel + Neon) | Yes. See `DEPLOYMENT_VERCEL.md` |
 
 To start again with an empty database, stop the server and delete the `.data`
-folder inside `layernet0.2_folder`. It only holds your local demo records.
+folder inside `layernet_2.0`. It only holds your local demo records.
 
 ## Configuration
 
