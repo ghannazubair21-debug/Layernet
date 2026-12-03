@@ -30,6 +30,27 @@ PostgreSQL (PGlite 0.6.1). Branch `fyp-40-percent-demo`.
 | L5 | Results, dashboard, history, analytics | Values come from saved records; empty states when there are none | Browser check; analytics test (average 64.3, score bands) | Pass |
 | L5 | Initial testing | Automated suite runs offline | 54 tests, no network | Pass |
 
+## Bulk ingestion (branch `feat/fyp1-bulk-ingestion`)
+
+Re-checked on 2026-12-03 after adding bulk ingestion (Node.js v24.12.0):
+
+| Check | Result |
+|---|---|
+| `npm test` | **117 / 117 passed** (8 files: the 54 above, plus 31 batch and API server tests and 32 parsing and validation unit tests). Three consecutive runs. |
+| `npm run test:perf` | **4 / 4 passed**: complete workflow at 100, 1,000 and 10,000 rows, and 1,000 rows with injected failures. All rows saved and scored exactly once (file-backed PGlite). Figures in `BULK_INGESTION.md` §8. |
+| `npm run lint`, `npm run typecheck` | Passed |
+| `npm run build` | Passed; 37 routes |
+| Browser end-to-end on the production build | Upload → preview (40 accepted / 2 rejected / 1 duplicate) → confirm → background processing → results, filters, transaction detail, priority queue. API key create → v1 submit / replay / conflict / 401 → revoke → 401. Mobile 375 px without overflow. |
+
+| Capability | Acceptance criterion | Status |
+|---|---|---|
+| File upload | Templates, field help, limits, per-row validation, duplicates, partial success, preview, nothing processed before confirmation | Pass |
+| External API | Hashed keys, scopes, expiry, revocation, rate limits, idempotency, audit, owner from the key only | Pass |
+| Batch engine | DB-backed jobs, chunking, leases, resume, retries, per-row and batch status | Pass (no separate worker; resumes on the next status read) |
+| Scoring | Same `prepareTransaction` as manual entry; client scores refused | Pass |
+| Temporal correctness | Chronological processing per account; backdated uploads cannot change earlier context | Pass |
+| 10,000 rows | Complete workflow on the target environment | **Local only.** Not run on a hosted deployment. |
+
 ## Not verified
 
 - **Hosted deployment (Vercel + Neon)**: not deployed and not tested against a live
@@ -37,7 +58,8 @@ PostgreSQL (PGlite 0.6.1). Branch `fyp-40-percent-demo`.
   no automated test or manual run has exercised it. The same SQL migration
   and queries were verified on embedded PostgreSQL. See `DEPLOYMENT_VERCEL.md`.
 - Browsers other than the Chromium-based app pane were not tested.
-- No load or performance testing was done.
+- Bulk ingestion performance was measured locally only (`BULK_INGESTION.md` §8),
+  not on a hosted database.
 
 ## Data honesty
 

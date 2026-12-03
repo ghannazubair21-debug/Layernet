@@ -287,6 +287,6 @@ describe("database integrity and failures", () => {
   it("reports healthy when the database answers", async () => {
     const health = await healthGET();
     expect(health.status).toBe(200);
-    expect(await health.json()).toMatchObject({ status: "ok", database: { reachable: true, migrationsApplied: 1 } });
+    expect(await health.json()).toMatchObject({ status: "ok", database: { reachable: true, migrationsApplied: 2 } });
   });
 });

@@ -34,7 +34,7 @@ const PLANNED = [
   {
     icon: Download,
     title: "Data export & management",
-    text: "Authorised users will export records and reports, import data in bulk, and manage retention through an audited, admin-only deletion path.",
+    text: "Authorised users will export records and reports and manage retention through an audited, admin-only deletion path. (Bulk import is already available under Bulk ingestion.)",
   },
   {
     icon: ShieldCheck,

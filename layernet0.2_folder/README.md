@@ -21,6 +21,18 @@ It covers 5 layers and 11 components:
 | | Initial ML research (recorded evidence) | **ML research** (`/research`) |
 | L5 Output | Results, dashboard, history, analytics, initial testing | `/transactions/[id]`, `/dashboard`, `/history`, `/analytics`, `npm test` |
 
+**Bulk ingestion** (branch `feat/fyp1-bulk-ingestion`) adds CSV/JSON upload with a
+preview before anything is saved, an external API with scoped, hashed, revocable
+keys, a database-backed chunked batch engine, batch dashboards and a priority
+queue. Every bulk row is scored on the server by the same rules baseline v1.1.
+See `BULK_INGESTION.md`.
+
+| Area | Feature | Where to see it |
+|---|---|---|
+| Bulk ingestion | Upload, preview, confirm, progress, results, failed-row reasons | **Bulk ingestion** (`/batches`, `/batches/new`, `/batches/[id]`) |
+| | Priority queue across batches | **Priority queue** (`/suspicious`) |
+| | External API and key management | **API access** (`/integrations`), `/api/v1/batches` |
+
 The **FYP-II roadmap** page (`/roadmap`) describes the remaining 60%. Nothing on it
 is clickable or presented as working.
 
@@ -36,7 +48,9 @@ is clickable or presented as working.
   results recorded in the main project's `ml/reports/`. No training was done for
   this prototype.
 - The database starts empty. There is no seeded or sample data; every record is
-  one you enter.
+  one you enter or upload.
+- Bulk processing is measured at 10,000 rows on the **local** embedded database
+  only, not on a hosted deployment. See `BULK_INGESTION.md` §8.
 
 ## Run it locally (Windows PowerShell)
 
@@ -91,6 +105,10 @@ npm test
 ```
 
 ```powershell
+npm run test:perf
+```
+
+```powershell
 npm run lint
 ```
 
@@ -120,5 +138,7 @@ See `.env.example`. Locally nothing but `LAYERNET_PSEUDONYM_KEY` is needed, and
 - `SOURCE_INVENTORY.md`: each component mapped to its source files and their origin
   in the main project (verbatim copy, adapted or new).
 - `ACCEPTANCE_REPORT.md`: acceptance criteria per layer and the evidence for each.
+- `BULK_INGESTION.md`: bulk ingestion architecture, upload workflow, API, database
+  changes, batch engine, security assessment, measured performance and limitations.
 - `DEPLOYMENT_VERCEL.md`: how this folder could be deployed as a separate Vercel
   project. Nothing is deployed automatically.

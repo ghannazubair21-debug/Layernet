@@ -364,6 +364,12 @@ body {
   border-color: transparent;
 }
 
+.layernet-status--neutral {
+  color: var(--text);
+  background: var(--surface-strong);
+  border-color: transparent;
+}
+
 /* ============================================================
    SmartActionButton — motion & state micro-interactions
    ============================================================ */

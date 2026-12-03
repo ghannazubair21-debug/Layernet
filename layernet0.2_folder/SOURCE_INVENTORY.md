@@ -122,6 +122,26 @@ No model is trained, loaded or run by this prototype.
 | `tests/ui/forms.test.tsx` | New: form accessibility and validation |
 | `vitest.config.mts`, `vitest.setup.ts`, `tests/support/*` | New |
 
+## Bulk ingestion (branch `feat/fyp1-bulk-ingestion`)
+All files in this section are new, except the adapted ones listed. See `BULK_INGESTION.md`.
+
+| File | Origin |
+|---|---|
+| `db/migrations/0002_bulk_ingestion.sql` | New: API keys, batches, batch rows, audit events, rate-limit windows |
+| `lib/ingestion/spec.ts`, `lib/ingestion/parse.ts` | New: field specification, templates, strict CSV/JSON parsing |
+| `lib/server/ingestion/batches.ts`, `engine.ts`, `scheduler.ts`, `service.ts`, `rowFilters.ts` | New: staging, batch engine, scheduling, idempotent creation, filters |
+| `lib/server/auth/apiKeys.ts`, `lib/server/audit.ts`, `lib/server/limits/rateLimit.ts` | New |
+| `lib/server/http/readBoundedText.ts`, `lib/server/http/externalApi.ts` | New |
+| `lib/server/transactions/ingest.ts` | Adapted: split into `pseudonymiseInput`, `prepareTransaction` and `persistPrepared`, so manual and bulk entry share one scoring path |
+| `lib/server/db/repository.ts`, `lib/server/transactions/explain.ts` | Adapted: provenance kinds, bulk inserts, point-in-time history (`ingested_at ≤ assessment time`) |
+| `lib/validation/transaction.ts` | Adapted: an unparseable timestamp reports one reason instead of three |
+| `proxy.ts` | Adapted: `/api/v1/*` passes through to API-key authentication |
+| `app/api/batches/**`, `app/api/batch-rows`, `app/api/api-keys/**`, `app/api/v1/batches/**` | New |
+| `app/(app)/batches/**`, `suspicious/`, `integrations/`, `components/batches/*`, `lib/client/batches.ts` | New |
+| `components/AppShell.tsx`, `app/(app)/roadmap/page.tsx`, `app/globals.css` | Adapted: navigation entries, roadmap wording, neutral status style |
+| `tests/server/batches.test.ts` (31), `tests/unit/ingestionParse.test.ts` (32), `tests/support/fixtures.ts` | New. Fixtures are deterministic and synthetic. |
+| `tests/perf/batchPerformance.perf.ts`, `vitest.perf.config.mts` | New: `npm run test:perf` |
+
 ## Project files
 `package.json`, `package-lock.json`, `tsconfig.json`, `.gitignore`, `.env.example`,
 `scripts/setup-env.mjs` are new. `postcss.config.mjs` and `eslint.config.mjs` are

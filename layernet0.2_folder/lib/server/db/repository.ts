@@ -145,8 +145,18 @@ export function toSavedTransaction(fact: TransactionFact, assessment: Pick<RiskA
 
 export type InsertFactResult = { status: "inserted"; fact: TransactionFact } | { status: "duplicate"; existingId: string };
 
+/** Where a fact came from. Stored with the fact; never accepted from the client. */
+export type FactProvenance =
+  | { kind: "manual-entry"; enteredBy: string }
+  | { kind: "csv-upload" | "json-upload"; enteredBy: string; batchId: string; rowNumber: number }
+  | { kind: "api"; apiKeyId: string; batchId: string; rowNumber: number };
+
 /** Records an immutable fact. A repeated transaction id for the same owner is reported, never merged or overwritten. */
-export async function insertTransactionFact(db: Database, fact: TransactionFact): Promise<InsertFactResult> {
+export async function insertTransactionFact(
+  db: Database,
+  fact: TransactionFact,
+  provenance: FactProvenance = { kind: "manual-entry", enteredBy: fact.ownerId },
+): Promise<InsertFactResult> {
   assertStorableAmount(fact.amount);
   const { rows } = await db.query(
     `INSERT INTO transaction_facts (
@@ -158,7 +168,7 @@ export async function insertTransactionFact(db: Database, fact: TransactionFact)
     [
       fact.id, fact.ownerId, fact.sourceTransactionId, fact.eventTime, fact.amount, fact.currency, fact.type,
       fact.accountRef, fact.channel, fact.location, fact.deviceRef,
-      JSON.stringify({ kind: "manual-entry", enteredBy: fact.ownerId }), fact.ingestedAt,
+      JSON.stringify(provenance), fact.ingestedAt,
     ],
   );
   if (rows.length > 0) return { status: "inserted", fact: toFact(rows[0]) };
@@ -187,6 +197,75 @@ export async function appendRiskAssessment(
     ],
   );
   return toAssessment(rows[0]);
+}
+
+/**
+ * Bulk form of insertTransactionFact for batch processing: the same columns and
+ * the same rule (a repeated transaction id is skipped, never overwritten), in
+ * one statement. Returns the ids of the facts actually inserted.
+ */
+export async function insertTransactionFactsBulk(
+  db: Database,
+  items: { fact: TransactionFact; provenance: FactProvenance }[],
+): Promise<Set<string>> {
+  if (items.length === 0) return new Set();
+  for (const { fact } of items) assertStorableAmount(fact.amount);
+  const records = items.map(({ fact, provenance }) => ({
+    id: fact.id, owner_id: fact.ownerId, source_transaction_id: fact.sourceTransactionId, event_time: fact.eventTime,
+    amount: fact.amount, currency: fact.currency, type: fact.type, account_ref: fact.accountRef, channel: fact.channel,
+    location: fact.location, device_ref: fact.deviceRef, provenance, ingested_at: fact.ingestedAt,
+  }));
+  const { rows } = await db.query(
+    `INSERT INTO transaction_facts (
+       id, owner_id, source_transaction_id, event_time, amount, currency, type,
+       account_ref, channel, location, device_ref, provenance, ingested_at)
+     SELECT id, owner_id, source_transaction_id, event_time, amount, currency, type,
+            account_ref, channel, location, device_ref, provenance, ingested_at
+     FROM jsonb_to_recordset($1::jsonb) AS r(
+       id uuid, owner_id uuid, source_transaction_id text, event_time timestamptz, amount numeric, currency text, type text,
+       account_ref text, channel text, location text, device_ref text, provenance jsonb, ingested_at timestamptz)
+     ON CONFLICT (owner_id, source_transaction_id) DO NOTHING
+     RETURNING id`,
+    [JSON.stringify(records)],
+  );
+  return new Set(rows.map((row) => String(row.id)));
+}
+
+/** Bulk form of appendRiskAssessment (same columns; recorded_at = assessed_at). */
+export async function appendRiskAssessmentsBulk(
+  db: Database,
+  ownerId: string,
+  assessments: Omit<RiskAssessment, "recordedAt" | "scoreSemantics">[],
+): Promise<void> {
+  if (assessments.length === 0) return;
+  const records = assessments.map((a) => ({
+    id: a.id, transaction_id: a.transactionId, assessor: a.assessor, feature_schema_version: a.featureSchemaVersion,
+    input_sha256: a.inputSha256, score: a.score, score_min: a.scoreMin, score_max: a.scoreMax, decision: a.decision,
+    factors: a.factors, limitations: a.limitations, assessed_at: a.assessedAt,
+  }));
+  await db.query(
+    `INSERT INTO risk_assessments (
+       id, owner_id, transaction_id, assessor_kind, assessor, feature_schema_version, input_sha256,
+       score, score_min, score_max, score_semantics, decision, factors, limitations, assessed_at, recorded_at)
+     SELECT id, $1, transaction_id, 'rules', assessor, feature_schema_version, input_sha256,
+            score, score_min, score_max, 'uncalibrated-heuristic', decision, factors, limitations, assessed_at, assessed_at
+     FROM jsonb_to_recordset($2::jsonb) AS r(
+       id uuid, transaction_id uuid, assessor jsonb, feature_schema_version text, input_sha256 text,
+       score double precision, score_min double precision, score_max double precision, decision text,
+       factors jsonb, limitations jsonb, assessed_at timestamptz)`,
+    [ownerId, JSON.stringify(records)],
+  );
+}
+
+/** Ids of already-saved facts for the given transaction ids. */
+export async function findFactIdsBySourceIds(db: Database, ownerId: string, sourceIds: string[]): Promise<Map<string, string>> {
+  if (sourceIds.length === 0) return new Map();
+  const { rows } = await db.query(
+    `SELECT id, source_transaction_id FROM transaction_facts
+     WHERE owner_id = $1 AND source_transaction_id IN (SELECT jsonb_array_elements_text($2::jsonb))`,
+    [ownerId, JSON.stringify(sourceIds)],
+  );
+  return new Map(rows.map((row) => [String(row.source_transaction_id), String(row.id)]));
 }
 
 const LATEST_ASSESSMENT_JOIN = `
@@ -230,14 +309,28 @@ export async function getLatestAssessment(db: Database, ownerId: string, transac
   return rows[0] ? toAssessment(rows[0]) : null;
 }
 
-/** Earlier facts of the same pseudonymised account (strictly before `before`), oldest first. */
-export async function listPriorFactsForAccount(db: Database, ownerId: string, accountRef: string, before: string): Promise<TransactionFact[]> {
+/**
+ * Point-in-time account history: facts of the same pseudonymised account whose
+ * event happened strictly before `before` AND that were already recorded at
+ * `knownAt` (normally the moment the transaction was assessed), oldest first.
+ *
+ * The second condition matters for back-dated arrivals: a record ingested later
+ * with an earlier event time was not information available when this
+ * transaction was assessed, so it is not shown as part of its history.
+ */
+export async function listPriorFactsForAccount(
+  db: Database,
+  ownerId: string,
+  accountRef: string,
+  before: string,
+  knownAt: string,
+): Promise<TransactionFact[]> {
   const { rows } = await db.query(
     `SELECT * FROM transaction_facts
-     WHERE owner_id = $1 AND account_ref = $2 AND event_time < $3
+     WHERE owner_id = $1 AND account_ref = $2 AND event_time < $3 AND ingested_at <= $4
      ORDER BY event_time ASC
      LIMIT 1000`,
-    [ownerId, accountRef, before],
+    [ownerId, accountRef, before, knownAt],
   );
   return rows.map(toFact);
 }

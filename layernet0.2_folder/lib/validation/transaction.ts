@@ -31,8 +31,9 @@ export const TransactionInputSchema = z
     eventTime: z
       .string({ error: "Timestamp is required." })
       .refine((value) => z.iso.datetime({ offset: true }).safeParse(value).success, "Enter a valid date and time.")
-      .refine((value) => Date.parse(value) <= Date.now() + 5 * 60 * 1000, "The timestamp cannot be in the future.")
-      .refine((value) => Date.parse(value) >= Date.parse("2000-01-01T00:00:00Z"), "The timestamp must be in the year 2000 or later.")
+      // Range checks apply only to a parseable value, so an invalid date reports one clear reason.
+      .refine((value) => Number.isNaN(Date.parse(value)) || Date.parse(value) <= Date.now() + 5 * 60 * 1000, "The timestamp cannot be in the future.")
+      .refine((value) => Number.isNaN(Date.parse(value)) || Date.parse(value) >= Date.parse("2000-01-01T00:00:00Z"), "The timestamp must be in the year 2000 or later.")
       .transform((value) => new Date(value).toISOString()),
     amount: z
       .number({ error: (issue) => (issue.input === undefined ? "Amount is required." : "Amount must be a number.") })

@@ -5,6 +5,8 @@
  * main project's lib/server/transactions/analysis.ts.
  *
  * Behavioural context is DISPLAY CONTEXT ONLY. It does not change the score.
+ * It is point-in-time: only earlier events that were already recorded when the
+ * transaction was assessed (see listPriorFactsForAccount).
  */
 import { createBehavioralBaseline } from "@/lib/behavioralBaseline";
 import { engineerTransactionFeatures } from "@/lib/featureEngineering";
@@ -89,7 +91,7 @@ function behaviourView(fact: TransactionFact, baseline: BehavioralBaseline, feat
 export async function explainTransaction(db: Database, fact: TransactionFact, assessment: RiskAssessment): Promise<TransactionDetail> {
   const record = factAsRecord(fact);
   const history = fact.accountRef
-    ? (await listPriorFactsForAccount(db, fact.ownerId, fact.accountRef, fact.eventTime)).map(factAsRecord)
+    ? (await listPriorFactsForAccount(db, fact.ownerId, fact.accountRef, fact.eventTime, assessment.recordedAt)).map(factAsRecord)
     : [];
   const baseline = createBehavioralBaseline(record, history);
   const features = engineerTransactionFeatures(record, history, baseline);
