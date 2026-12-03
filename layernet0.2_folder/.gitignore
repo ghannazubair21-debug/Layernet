@@ -1,0 +1,20 @@
+# Dependencies and build output
+/node_modules
+/.next/
+/out/
+/build
+/coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# Local embedded database (PGlite) — demo data stays on this PC
+/.data/
+
+# Environment files: never commit real values. Only .env.example is tracked.
+.env*
+!.env.example
+
+# Logs and OS files
+npm-debug.log*
+.DS_Store
+.vercel
