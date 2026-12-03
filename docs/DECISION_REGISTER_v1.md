@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-03. **Basis:** strategic planning review at `main` `ce846de`. **Purpose:** lists the owner decisions that gate the remaining work. An entry is **OPEN** until the owner decides; a recommendation is the reviewer's and authorizes nothing. When the owner decides, record the date, the choice and the PR that carries it out.
 
-**Update 2026-12-03:** the owner selected DR-01 (option a) and DR-02 (export only), selected R3 for D5 (values still to be set), and approved the Milestone B design choices A2–A12 as recommended. DR-11 added. Details: `docs/MILESTONE_B_PLAN_v1.md`.
+**Update 2026-12-03:** the owner selected DR-01 (option a) and DR-02 (export only), selected R3 for D5 with a provisional planning teardown date of 31 July 2027 (manual, subject to final evaluation and explicit reconfirmation) and a 30-day invitation prune period, and approved the Milestone B design choices A2–A12 as recommended. DR-11 added. Details: `docs/MILESTONE_B_PLAN_v1.md`.
 
 Data-contract decisions D1–D10 stay in `docs/architecture/DATA_CONTRACT_v1.md`. Research decisions D-001 to D-007 and RD-xx stay in `ml/research/`.
 

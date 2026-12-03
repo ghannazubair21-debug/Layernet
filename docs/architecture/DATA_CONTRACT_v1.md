@@ -1,6 +1,6 @@
 # LayerNet Data Contract v1 and Persistence Design
 
-**Status:** APPROVED DESIGN (D5 retention: R3 selected 2026-12-03, values pending) — design and executable contract only. No database, server repository, migration, or API has been implemented.
+**Status:** APPROVED DESIGN (D5 retention: R3 selected 2026-12-03, teardown date provisional) — design and executable contract only. No database, server repository, migration, or API has been implemented.
 **Date:** 2026-11-27 · **Phase:** 2 (P1 backend architecture)
 **Executable contract:** `lib/domain/contracts.ts` (zod schemas) and `lib/domain/legacyImport.ts`, tested in `lib/domain/__tests__/contracts.test.ts`.
 **Relationship to earlier docs:** supersedes the "Proposed future schema" table in `docs/audit-document-pack-2026-11-10/BACKEND_SCHEMA.md` §10, which is left unchanged as a historical record.
@@ -117,7 +117,7 @@ Data access: a thin repository layer over SQL migrations (e.g. a typed query bui
 | D2 | Tenancy | Multi-workspace schema from day one, even if only one workspace is used initially (cheap now, hard to retrofit) | APPROVED |
 | D3 | Role matrix | As in §4 | APPROVED |
 | D4 | `accountRef` / `deviceRef` handling | Pseudonymize at ingest with a keyed HMAC (server-held secret); never store the raw value | APPROVED |
-| D5 | Retention periods for facts, assessments, cases, audit events | **2026-12-03: owner selected R3**, a time-boxed FYP policy (`docs/MILESTONE_B_PLAN_v1.md` §2): demonstration data only; all workspace data, audit events included, kept until an owner-set end date, then destroyed by deleting the database; audit events never deleted separately; no automated purge. The end date and the invitation prune period are **not yet set**. | **SELECTED (R3); values pending owner** |
+| D5 | Retention periods for facts, assessments, cases, audit events | **2026-12-03: owner selected R3**, a time-boxed FYP policy (`docs/MILESTONE_B_PLAN_v1.md` §2): demonstration data only; all workspace data, audit events included, kept until a planned manual teardown, then destroyed by deleting the database; audit events never deleted separately; no automated purge. Planned teardown date **31 July 2027** (provisional; only after final FYP evaluation and demonstration and the owner's explicit reconfirmation; Neon backups and Clerk accounts handled separately; to be reconsidered if LayerNet stays online as a portfolio demonstration). Ended invitation rows are pruned after **30 days**. | **SELECTED (R3); teardown date provisional** |
 | D6 | Deletion model | Admin-only, audited hard delete of facts/assessments within a workspace; audit events kept for their own retention period | APPROVED design; **implementation deferred** (DR-02, 2026-12-03) |
 | D7 | AI chat content storage | Do not store prompts/responses server-side; record only the `ai_assist_used` event and which transactions were shared | APPROVED |
 | D8 | Export format | CSV and JSON per workspace, admin/lead only, audited | APPROVED |
