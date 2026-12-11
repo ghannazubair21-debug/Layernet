@@ -1,6 +1,6 @@
 # Model Serving Contract v1 (P2-3)
 
-**Status:** DESIGN ONLY. No model is integrated, no inference endpoint exists, and nothing in the running app changes.
+**Status:** SUPERSEDED 2026-12-09 by [`MODEL_SERVING_CONTRACT_v2.md`](./MODEL_SERVING_CONTRACT_v2.md). Kept as the historical design. Its "rules primary, model in shadow first" principle (§1.1, §6) was replaced by an owner decision to make the trained Transformer the only engine for new assessments.
 **Date:** 2026-11-28. **Builds on:** `docs/architecture/DATA_CONTRACT_v1.md` (`RiskAssessment` in `lib/domain/contracts.ts`) and `docs/ml/P2_ML_INTEGRATION_PLAN_v1.md`.
 
 This document fixes the conditions a trained model must meet before it may score a product transaction, and how it is introduced. Its purpose is to prevent the failure mode P2 identified: a model receiving inputs it was never trained on and producing numbers that look like predictions but mean nothing.

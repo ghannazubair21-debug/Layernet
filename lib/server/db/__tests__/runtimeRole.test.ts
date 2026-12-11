@@ -55,7 +55,7 @@ describe("runtime role can run the application", () => {
       featureSchemaVersion: "layernet.rules-input.v1", inputSha256: "a".repeat(64), score: 20,
       scoreScale: { min: 0, max: 100 }, scoreSemantics: "uncalibrated-heuristic", calibrationRef: null, threshold: null,
       decision: "Clear", factors: ["x"], limitations: [], assessedAt: "2026-11-28T10:00:01.000Z",
-      recordedAt: "2026-11-28T10:00:02.000Z", legacyImport: false,
+      recordedAt: "2026-11-28T10:00:02.000Z", legacyImport: true, // rules rows are historical imports only
     });
     await appendAuditEvent(db, {
       workspaceId: workspace.id, actorUserId: user.id, action: "data.exported", targetType: "workspace", targetId: null, details: {},

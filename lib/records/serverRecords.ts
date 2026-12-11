@@ -5,7 +5,8 @@
  * travels in a header, the server authorizes, scores and pseudonymizes.
  */
 import type { RiskAssessment, TransactionFact } from "@/lib/domain/contracts";
-import type { AnalysisResult, RiskLevel, Transaction, TransactionDecision, TransactionRecord } from "@/lib/types";
+import { RISK_FOR_DECISION, STATUS_FOR_DECISION, toAssessmentView, type ModelUnavailable } from "@/lib/assessmentView";
+import type { RecordedAnalysis, Transaction, TransactionRecord } from "@/lib/types";
 import { WORKSPACE_NOT_FOUND, dropUnavailableWorkspace, workspaceHeaders } from "./workspaceSelection";
 
 export class RecordsApiError extends Error {
@@ -80,23 +81,22 @@ export async function requestRecordsJson<T>(input: string, init?: RequestInit): 
   return (await response.json()) as T;
 }
 
-const STATUS_FOR_DECISION: Record<TransactionDecision, Transaction["status"]> = { Clear: "Cleared", Review: "Reviewed", Block: "Flagged" };
-const RISK_FOR_DECISION: Record<TransactionDecision, RiskLevel> = { Clear: "Low", Review: "Medium", Block: "High" };
-
 export interface ServerTransactionItem {
   fact: TransactionFact;
   latestPrimaryAssessment: RiskAssessment | null;
+  /** Present when there is no primary assessment: why the model did not score it. */
+  modelStatus?: { status: "unavailable" } & ModelUnavailable;
 }
 
 /**
  * The history view of one stored transaction. Account and device appear as
  * their pseudonyms (`hmac1:…`); risk and status follow the stored decision,
  * so a legacy import shows exactly the score and decision it was saved with.
+ * A fact the model could not score is listed as "Unscored", with the reasons.
  */
-export function toUiTransaction(item: ServerTransactionItem): Transaction | null {
+export function toUiTransaction(item: ServerTransactionItem): Transaction {
   const { fact, latestPrimaryAssessment: assessment } = item;
-  if (!assessment) return null;
-  return {
+  const base = {
     recordId: fact.id,
     transactionId: fact.sourceTransactionId,
     timestamp: fact.eventTime,
@@ -107,10 +107,17 @@ export function toUiTransaction(item: ServerTransactionItem): Transaction | null
     ...(fact.location ? { location: fact.location } : {}),
     ...(fact.channel ? { channel: fact.channel } : {}),
     ...(fact.deviceRef ? { deviceId: fact.deviceRef } : {}),
-    riskScore: assessment.score,
-    risk: RISK_FOR_DECISION[assessment.decision],
-    status: STATUS_FOR_DECISION[assessment.decision],
   };
+  if (!assessment) {
+    return {
+      ...base,
+      assessment: null,
+      unavailable: { modelVersion: item.modelStatus?.modelVersion ?? null, reasons: item.modelStatus?.reasons ?? [] },
+      risk: null,
+      status: "Unscored",
+    };
+  }
+  return { ...base, assessment: toAssessmentView(assessment), risk: RISK_FOR_DECISION[assessment.decision], status: STATUS_FOR_DECISION[assessment.decision] };
 }
 
 export const SERVER_LIST_LIMIT = 500;
@@ -124,7 +131,7 @@ export function fetchServerTransactions(): Promise<Transaction[]> {
       const response = await fetchWithSessionRetry(`/api/transactions?limit=${SERVER_LIST_LIMIT}`, { cache: "no-store" });
       if (!response.ok) throw await failure(response);
       const body = (await response.json()) as { items: ServerTransactionItem[] };
-      return body.items.map(toUiTransaction).filter((item): item is Transaction => item !== null);
+      return body.items.map(toUiTransaction);
     } finally {
       inFlightList = null;
     }
@@ -133,8 +140,7 @@ export function fetchServerTransactions(): Promise<Transaction[]> {
 }
 
 export interface RecordedTransaction {
-  /** Null only if the record was saved but its explanation could not be built. */
-  analysis: AnalysisResult | null;
+  analysis: RecordedAnalysis;
   notices: string[];
 }
 
@@ -156,8 +162,20 @@ export async function recordTransaction(record: TransactionRecord): Promise<Reco
     }),
   });
   if (!response.ok) throw await failure(response);
-  const body = (await response.json()) as { analysis: AnalysisResult | null; notices?: string[] };
-  return { analysis: body.analysis, notices: body.notices ?? [] };
+  const body = (await response.json()) as {
+    fact: TransactionFact;
+    assessment: RiskAssessment | null;
+    model: { status: "scored"; modelVersion: string } | ({ status: "unavailable" } & ModelUnavailable);
+    notices?: string[];
+  };
+  return {
+    analysis: {
+      transactionId: body.fact.sourceTransactionId,
+      assessment: body.assessment ? toAssessmentView(body.assessment) : null,
+      unavailable: body.model.status === "unavailable" ? { modelVersion: body.model.modelVersion, reasons: body.model.reasons } : null,
+    },
+    notices: body.notices ?? [],
+  };
 }
 
 export interface ImportBatchOutcome {
@@ -167,6 +185,8 @@ export interface ImportBatchOutcome {
   duplicates: string[];
   rejected: Array<{ index: number; sourceTransactionId: string | null; reason: string }>;
   referencesDropped: number;
+  modelScored: number;
+  modelUnavailable: Array<{ reason: string; count: number }>;
 }
 
 export const IMPORT_BATCH_SIZE = 200;

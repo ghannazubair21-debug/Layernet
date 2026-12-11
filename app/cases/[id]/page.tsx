@@ -37,7 +37,8 @@ import { RecordsApiError } from "@/lib/records/serverRecords";
 import { useRecordsMode } from "@/lib/records/RecordsMode";
 import { useWorkspaceContext } from "@/lib/records/useWorkspaceContext";
 import { useStoredTransactions } from "@/lib/useStoredTransactions";
-import { RULES_DECISION_LABELS } from "@/lib/transactionStatus";
+import { DECISION_LABELS } from "@/lib/transactionStatus";
+import { formatScore } from "@/lib/assessmentView";
 import type { Transaction } from "@/lib/types";
 
 const MAX_TEXT = 4_000;
@@ -258,7 +259,7 @@ function LinkedTransactions({
                 {t ? (
                   <>
                     <span className="ln-data text-xs text-[var(--muted-text)]">{formatAmount(t.amount, t.currency)}</span>
-                    <span className="ln-data text-xs text-[var(--muted-text)]">score {t.riskScore}/100 · {RULES_DECISION_LABELS[t.status]}</span>
+                    <span className="ln-data text-xs text-[var(--muted-text)]">{t.assessment ? `${t.assessment.assessorKind === "model" ? "model" : "rules (hist.)"} ${formatScore(t.assessment)}` : "not scored"} · {DECISION_LABELS[t.status]}</span>
                     <RiskBadge risk={t.risk} />
                   </>
                 ) : (
@@ -308,7 +309,7 @@ function LinkedTransactions({
               <select id="case-link" value={adding} onChange={(e) => setAdding(e.target.value)} className={inputClass}>
                 <option value="">Choose a saved transaction…</option>
                 {available.map((t) => (
-                  <option key={t.recordId} value={t.recordId}>{t.transactionId} · {t.risk}</option>
+                  <option key={t.recordId} value={t.recordId}>{t.transactionId} · {t.risk ?? "not scored"}</option>
                 ))}
               </select>
             </FormField>

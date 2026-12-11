@@ -1,8 +1,8 @@
 import { api, expect, open, test, transactionInput, unique } from "./helpers";
 
-// Same deterministic input as e2e/analysis-flow.spec.ts: 40 + 15 + 5, plus 12 only for UTC hours 00-05.
+// Same input as e2e/analysis-flow.spec.ts: a Mobile Withdrawal is outside the
+// model's input contract, so it is recorded without a score (never rules).
 const TIMESTAMP = "2026-01-15T12:00";
-const EXPECTED_SCORE = 60 + (new Date(TIMESTAMP).getUTCHours() < 6 ? 12 : 0);
 
 async function fillAnalysis(page: import("@playwright/test").Page, id: string) {
   await page.getByLabel("Transaction ID").fill(id);
@@ -21,8 +21,8 @@ test("a transaction is scored on the server, saved, and still in History after a
   const id = unique("TX-UI");
   await open(page, "/analysis");
   await fillAnalysis(page, id);
-  await expect(page.getByText("Transaction scored on the server and saved to your workspace.")).toBeVisible();
-  await expect(page.getByText(`Priority score: ${EXPECTED_SCORE}/100`)).toBeVisible();
+  await expect(page.getByText("Transaction saved to your workspace without a model score (see why above).")).toBeVisible();
+  await expect(page.getByText("Model score unavailable — no risk score was produced.")).toBeVisible();
   // Nothing is kept in the browser for a signed-in user.
   expect(await page.evaluate(() => localStorage.getItem("layernet-transactions"))).toBeNull();
 
@@ -32,7 +32,7 @@ test("a transaction is scored on the server, saved, and still in History after a
   await expect(row).toBeVisible();
   await row.click();
   const details = page.getByRole("dialog", { name: `Details for ${id}` });
-  await expect(details.getByText(`${EXPECTED_SCORE}/100`)).toBeVisible();
+  await expect(details.getByText("Model score unavailable — no risk score was produced.")).toBeVisible();
   await expect(details.getByText(/Pseudonymised/).first()).toBeVisible();
   await expect(details).not.toContainText("ACC-RAW-778899");
   await expect(details).not.toContainText("DEV-RAW-112233");
@@ -61,7 +61,8 @@ test("a duplicate keeps the first record unchanged, even when two saves race", a
   for (const loser of results.filter((result) => result.status === 409)) expect(loser.body.existingId).toBe(winner.id);
   const stored = await api(page, "GET", `/api/transactions/${winner.id}`);
   expect(stored.body.fact.amount).toBe(winner.amount);
-  expect(stored.body.assessments).toHaveLength(1);
+  // At most one assessment: one model score, or none when the model could not score it.
+  expect(stored.body.assessments.length).toBeLessThanOrEqual(1);
 });
 
 test("the server ignores nothing it should refuse: client scores, bad input, other origins", async ({ as }) => {

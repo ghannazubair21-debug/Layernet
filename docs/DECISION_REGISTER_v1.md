@@ -4,6 +4,8 @@
 
 **Update 2026-12-03:** the owner selected DR-01 (option a) and DR-02 (export only), selected R3 for D5 with a provisional planning teardown date of 31 July 2027 (manual, subject to final evaluation and explicit reconfirmation) and a 30-day invitation prune period, and approved the Milestone B design choices A2–A12 as recommended. DR-11 added. Details: `docs/MILESTONE_B_PLAN_v1.md`.
 
+**Update 2026-12-09 (conveyed by the handover session; recorded on branch `feat/transformer-primary`, not merged):** the owner chose to make a trained account-history Transformer the primary and only engine for new assessments (affects DR-04: exported weights evaluated in a Node route, but **primary rather than shadow**; DR-06: history is now a model input). For data, the owner chose the Sparkov simulated card dataset and will download it (relates to DR-03; the Handbook simulator / BankSim options were not taken). DR-10 (thesis framing) is now inconsistent with this branch and still needs an owner decision. Details: `docs/ml/MODEL_SERVING_CONTRACT_v2.md`.
+
 Data-contract decisions D1–D10 stay in `docs/architecture/DATA_CONTRACT_v1.md`. Research decisions D-001 to D-007 and RD-xx stay in `ml/research/`.
 
 | ID | Decision | Options | Recommendation | Effect of deferring | Status |
@@ -17,5 +19,5 @@ Data-contract decisions D1–D10 stay in `docs/architecture/DATA_CONTRACT_v1.md`
 | DR-07 | Signed-in E2E in CI | Run in CI with a separate Clerk test app; keep local only | Not before `main` is protected | Signed-in suite stays local only | OPEN |
 | DR-08 | Currency in scoring | A) per-currency reference amount (rules v2); B) FX conversion; C) currency-blind, disclosed (current) | C for the FYP | Disclosed limitation stays (`CURRENCY_HANDLING_v1.md`) | OPEN |
 | DR-09 | Public production | Stay internal; go public after the `DEPLOYMENT.md` blockers are closed | Stay internal for the FYP | No public users | OPEN |
-| DR-10 | Thesis framing of the Transformer | Offline research contribution, not in live scoring; claim integration | Offline research contribution; title unchanged | Risk of an examiner challenge if wording drifts | OPEN |
+| DR-10 | Thesis framing of the Transformer | Offline research contribution, not in live scoring; claim integration | Integrated, synthetic-only: the account-history Transformer is LayerNet's live scoring engine, trained and evaluated only on synthetic Sparkov data; comparable to XGBoost on history aggregates (no difference established); account history clearly helps (test AP 0.463 → 0.841). No claim about real traffic and no claim that it beats XGBoost. | Risk of an examiner challenge if wording drifts | **APPROVED 2026-12-11: integrated, synthetic-only** (supersedes the earlier offline recommendation) |
 | DR-11 | Gap handling in Milestone B | Fix all; fix the mandatory ones and document the rest | G9 switcher, G7 wording, G6 truncation notice and G5 live check mandatory; G8 import rollback and G10 CI secrets documented as limitations | Thesis screenshots and totals stay misleading | **APPROVED 2026-12-03 as recommended** |

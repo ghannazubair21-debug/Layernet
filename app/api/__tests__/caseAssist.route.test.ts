@@ -19,6 +19,13 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
+// The UNTRAINED test-fixture bundle stands in for a deployed model.
+vi.mock("@/lib/server/ml/modelRegistry", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/server/ml/modelRegistry")>();
+  const { deployedTestModel } = await import("@/lib/server/ml/__tests__/deployedTestModel");
+  const model = deployedTestModel(actual.verifyBundle);
+  return { ...actual, loadActiveModel: async () => ({ ok: true as const, model }) };
+});
 vi.mock("@/lib/server/db/neon", () => ({
   // Can make only the case_events insert fail, to prove nothing is sent unless sharing was recorded.
   getDatabase: () => ({
@@ -115,7 +122,7 @@ const ask = (caseId: string, transactionIds: string[]) =>
 async function createTransaction(overrides: Record<string, unknown> = {}) {
   const response = await transactions.POST(post("/api/transactions", {
     sourceTransactionId: `TX-${randomUUID()}`, eventTime: "2026-11-28T02:00:00Z", amount: 950.25, currency: "USD",
-    type: "Withdrawal", channel: "Web", location: "Karachi", accountRef: "ACC-RAW-SECRET", deviceRef: "DEV-RAW-SECRET", ...overrides,
+    type: "Purchase", channel: "Web", location: "Karachi", accountRef: "ACC-RAW-SECRET", deviceRef: "DEV-RAW-SECRET", ...overrides,
   }));
   expect(response.status).toBe(201);
   return (await response.json()) as { fact: { id: string; sourceTransactionId: string; accountRef: string } };
@@ -158,7 +165,12 @@ describe("case assistant", () => {
     const system = String(call.system);
     expect(system).toContain(a.fact.sourceTransactionId);
     expect(system).toContain("Karachi");
-    expect(system).toContain("uncalibrated-heuristic");
+    // The stored model result and its explanation are shared; earlier transactions never by id.
+    expect(system).toContain('"scoredBy": "model"');
+    expect(system).toContain("uncalibrated-model-score");
+    expect(system).toContain("test-fixture-untrained-v1");
+    expect(system).toContain('"contributions"');
+    expect(system).toContain("never produce, estimate or propose a score");
     for (const absent of [b.fact.sourceTransactionId, "ACC-RAW-SECRET", "DEV-RAW-SECRET", "hmac1:", a.fact.accountRef, "CASE-TITLE-MARKER", "COMMENT-MARKER", a.fact.id]) {
       expect(system).not.toContain(absent);
     }

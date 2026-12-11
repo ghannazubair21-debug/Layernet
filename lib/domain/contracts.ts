@@ -163,6 +163,35 @@ export const AssessorSchema = z.discriminatedUnion("kind", [
 
 export const RiskDecisionSchema = z.enum(["Clear", "Review", "Block"]);
 
+const finiteNumber = z.number().finite();
+
+/**
+ * Structured, model-derived evidence stored with a model assessment
+ * (lib/ml/explain.ts): exact Shapley values over input groups and history
+ * occlusion effects, both computed by evaluating the trained model.
+ */
+export const ModelExplanationSchema = z.object({
+  method: nonEmpty(80),
+  space: z.literal("log-odds"),
+  fullLogit: finiteNumber,
+  referenceLogit: finiteNumber,
+  referenceProbability: z.number().min(0).max(1),
+  contributions: z.array(z.object({ player: nonEmpty(40), label: nonEmpty(80), shapley: finiteNumber })).min(1).max(20),
+  efficiencyGap: finiteNumber.nonnegative(),
+  history: z.array(z.object({
+    sourceTransactionId: nonEmpty(128),
+    hoursBeforeCurrent: finiteNumber.nonnegative(),
+    amount: finiteNumber.nonnegative(),
+    channel: z.enum(["pos", "web", "unknown"]),
+    occlusionEffect: finiteNumber,
+  })).max(64),
+  historyAvailable: z.number().int().nonnegative(),
+  historyUsed: z.number().int().nonnegative().max(64),
+  historyExcluded: z.array(z.object({ reason: nonEmpty(500), count: z.number().int().positive() })).max(20),
+  decisionRationale: nonEmpty(500),
+});
+export type ModelExplanation = z.infer<typeof ModelExplanationSchema>;
+
 export const RiskAssessmentSchema = z.object({
   id,
   workspaceId: id,
@@ -185,8 +214,15 @@ export const RiskAssessmentSchema = z.object({
   assessedAt: timestamp.nullable(),
   recordedAt: timestamp,
   legacyImport: z.boolean(),
+  /** Model evidence; required for model assessments, absent for rules (historical) ones. */
+  explanation: ModelExplanationSchema.nullable().default(null),
 }).superRefine((value, ctx) => {
   const issue = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+  if (value.assessor.kind === "model" && value.explanation === null) issue("explanation", "A model assessment must store its model-derived explanation.");
+  if (value.assessor.kind === "rules" && value.explanation !== null) issue("explanation", "Only model assessments carry a model explanation.");
+  if (value.assessor.kind === "rules" && !value.legacyImport) {
+    issue("assessor", "The rules baseline no longer produces new assessments; only imported historical rules scores may be recorded.");
+  }
   if (value.scoreScale.min >= value.scoreScale.max) issue("scoreScale", "Score scale min must be below max.");
   if (value.score < value.scoreScale.min || value.score > value.scoreScale.max) issue("score", "Score is outside its declared scale.");
   if (value.assessor.kind === "rules" && value.scoreSemantics !== "uncalibrated-heuristic") {
@@ -206,6 +242,7 @@ export const RiskAssessmentSchema = z.object({
   }
 });
 export type RiskAssessment = z.infer<typeof RiskAssessmentSchema>;
+export type RiskAssessmentInput = z.input<typeof RiskAssessmentSchema>;
 
 // ---------------------------------------------------------------------------
 // Investigation cases and their append-only history

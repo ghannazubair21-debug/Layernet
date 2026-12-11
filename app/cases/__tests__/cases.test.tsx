@@ -37,7 +37,14 @@ const fact = (id: string, source: string) => ({
     type: "Transfer", accountRef: null, channel: "Web", location: "Lahore", deviceRef: null,
     provenance: { kind: "manual-entry", enteredBy: ME }, ingestedAt: "2026-11-28T10:00:01.000Z",
   },
-  latestPrimaryAssessment: { score: 81, decision: "Block" },
+  latestPrimaryAssessment: {
+    id: `a-${id}`, workspaceId: WS, transactionId: id,
+    assessor: { kind: "model", family: "temporal-transformer", modelVersion: "m-v1", artifactSha256: "b".repeat(64) },
+    mode: "primary", featureSchemaVersion: "layernet.account-sequence.v1", inputSha256: "c".repeat(64),
+    score: 0.81, scoreScale: { min: 0, max: 1 }, scoreSemantics: "uncalibrated-model-score", calibrationRef: null, threshold: 0.5,
+    decision: "Block", factors: [], limitations: [], explanation: null,
+    assessedAt: "2026-11-28T10:00:01.000Z", recordedAt: "2026-11-28T10:00:01.000Z", legacyImport: false,
+  },
 });
 
 const event = (type: string, extra: Record<string, unknown>, at = "2026-11-28T11:00:00.000Z") => ({

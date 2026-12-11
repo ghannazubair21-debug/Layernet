@@ -80,7 +80,9 @@ function assessment(workspaceId: string, transactionId: string, overrides: Parti
     limitations: ["Rules baseline; not a probability"],
     assessedAt: "2026-11-27T10:00:02.000Z",
     recordedAt: "2026-11-27T10:00:03.000Z",
-    legacyImport: false,
+    // Rules rows are accepted only as historical imports (migration 0005).
+    legacyImport: true,
+    explanation: null,
     ...overrides,
   };
 }
@@ -236,6 +238,12 @@ describe("risk assessments", () => {
       scoreSemantics: "uncalibrated-model-score",
       decision: "Block",
       recordedAt: "2026-11-28T00:00:00.000Z",
+      legacyImport: false,
+      explanation: {
+        method: "exact-shapley-feature-groups+history-occlusion.v1", space: "log-odds", fullLogit: 4.6, referenceLogit: 0, referenceProbability: 0.5,
+        contributions: [{ player: "amount", label: "Amount", shapley: 4.6 }], efficiencyGap: 0, history: [],
+        historyAvailable: 0, historyUsed: 0, historyExcluded: [], decisionRationale: "Test explanation.",
+      },
     });
     await appendRiskAssessment(db, primary);
     await appendRiskAssessment(db, shadow);

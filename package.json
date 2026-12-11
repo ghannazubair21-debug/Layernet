@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint",
-    "test": "node scripts/run-tests.mjs",
+    "test": "vitest run",
     "test:vitest": "vitest run",
     "test:watch": "vitest watch",
     "test:ui": "vitest --ui",

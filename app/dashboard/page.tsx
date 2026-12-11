@@ -21,7 +21,8 @@ import RiskBadge from "@/components/RiskBadge";
 import TransactionTable from "@/components/TransactionTable";
 import { SkeletonRows } from "@/components/LoadingSkeleton";
 import { DonutChart, TrendChart } from "@/components/charts";
-import { summarizeTransactions } from "@/lib/transactionMetrics";
+import { modelTrendPoints, summarizeTransactions } from "@/lib/transactionMetrics";
+import { formatScore } from "@/lib/assessmentView";
 import { useStoredTransactions } from "@/lib/useStoredTransactions";
 import { formatAmount } from "@/lib/currency";
 
@@ -70,7 +71,7 @@ export default function Page() {
   const recent = filtered.slice(0, 8);
   const highPriority = filtered.filter((t) => t.risk === "High" || t.status === "Flagged").slice(0, 6);
   const trendPoints = useMemo(
-    () => filtered.map((t) => ({ t: Date.parse(t.timestamp), score: t.riskScore, id: t.transactionId })),
+    () => modelTrendPoints(filtered),
     [filtered],
   );
 
@@ -79,7 +80,7 @@ export default function Page() {
       <PageHeader
         eyebrow={greeting}
         title="Dashboard"
-        subtitle="Saved analyses from this browser. Scores are heuristic priorities, not confirmed fraud labels."
+        subtitle="Transactions scored by the account-history Transformer. Scores are uncalibrated model outputs, not confirmed fraud labels."
         actions={
           <>
             <label className="flex items-center gap-2 text-xs text-[var(--muted-text)]">
@@ -138,9 +139,9 @@ export default function Page() {
       {/* Trend + risk distribution */}
       <div className="grid gap-4 lg:grid-cols-12">
         <Panel
-          title="Priority score activity"
+          title="Model score activity"
           subtitle={`${filtered.length} record${filtered.length === 1 ? "" : "s"} · ${range.label.toLowerCase()}${
-            metrics.averagePriorityScore === null ? "" : ` · avg ${metrics.averagePriorityScore}/100`
+            metrics.averageModelScore === null ? "" : ` · mean model score ${metrics.averageModelScore.toFixed(3)}`
           }`}
           className="ln-enter lg:col-span-8"
         >
@@ -202,7 +203,7 @@ export default function Page() {
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <RiskBadge risk={t.risk} />
-                    <span className="ln-data text-xs text-[var(--muted-text)]">{t.riskScore}/100</span>
+                    <span className="ln-data text-xs text-[var(--muted-text)]">{formatScore(t.assessment)}</span>
                   </div>
                 </li>
               ))}

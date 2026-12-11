@@ -454,6 +454,8 @@ If a model or dataset is unsuitable, record that finding. Do not manufacture a r
 
 This phase does not guarantee that every experimental model will be integrated. Only justified, usable, and adequately validated outputs should be considered.
 
+**Update 2026-12-09 (branch `feat/transformer-primary`, not merged):** integration implemented by owner decision. The account-history Transformer (`docs/ml/MODEL_SERVING_CONTRACT_v2.md`) is the only engine for new assessments; the rules baseline no longer scores and migration 0005 refuses new rules rows. Model loading, eligibility, inference, explanations, storage, API, UI, assistant context and tests are in place and pass. **Exit criterion met 2026-12-10:** the integrated output corresponds to a real artifact. `sparkov-account-transformer-v1` completed; the served bundle is pinned in `models/account-transformer/active.json` and the TypeScript runtime reproduces its Python parity fixtures. Results: `ml/reports/sparkov-account-transformer-v1.md`. Open before merge: owner approval, applying migration 0005 to Neon, and the DR-10 thesis wording.
+
 ## 14. Phase 9 — Final Acceptance and Research Reporting
 
 **Priority:** P0  

@@ -20,7 +20,11 @@ export interface SharedRecord {
   type: string;
   channel: string | null;
   location: string | null;
+  /** null = not scored (the model was unavailable or the record was ineligible). */
   assessment: {
+    /** "model" = the account-history Transformer; "rules" = a historical rules score, shown as recorded. */
+    scoredBy: "model" | "rules";
+    modelVersion: string | null;
     score: number;
     scoreScale: { min: number; max: number };
     scoreSemantics: string;
@@ -28,6 +32,21 @@ export interface SharedRecord {
     factors: string[];
     limitations: string[];
     legacyImport: boolean;
+    /**
+     * The stored model explanation. Earlier transactions appear only by their
+     * timing, amount, channel and effect: never by id, because the analyst
+     * did not choose to share those records.
+     */
+    explanation: {
+      method: string;
+      space: "log-odds";
+      contributions: Array<{ label: string; shapley: number }>;
+      historyUsed: number;
+      historyAvailable: number;
+      historyExcluded: Array<{ reason: string; count: number }>;
+      earlierTransactions: Array<{ hoursBeforeCurrent: number; amount: number; channel: string; occlusionEffect: number }>;
+      decisionRationale: string;
+    } | null;
   } | null;
 }
 
@@ -64,6 +83,8 @@ export async function loadSharedRecords(
       channel: fact.channel,
       location: fact.location,
       assessment: latest && {
+        scoredBy: latest.assessor.kind,
+        modelVersion: latest.assessor.kind === "model" ? latest.assessor.modelVersion : null,
         score: latest.score,
         scoreScale: latest.scoreScale,
         scoreSemantics: latest.scoreSemantics,
@@ -71,6 +92,16 @@ export async function loadSharedRecords(
         factors: latest.factors,
         limitations: latest.limitations,
         legacyImport: latest.legacyImport,
+        explanation: latest.explanation && {
+          method: latest.explanation.method,
+          space: latest.explanation.space,
+          contributions: latest.explanation.contributions.map(({ label, shapley }) => ({ label, shapley })),
+          historyUsed: latest.explanation.historyUsed,
+          historyAvailable: latest.explanation.historyAvailable,
+          historyExcluded: latest.explanation.historyExcluded,
+          earlierTransactions: latest.explanation.history.map(({ hoursBeforeCurrent, amount, channel, occlusionEffect }) => ({ hoursBeforeCurrent, amount, channel, occlusionEffect })),
+          decisionRationale: latest.explanation.decisionRationale,
+        },
       },
     });
   }

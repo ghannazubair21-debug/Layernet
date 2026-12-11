@@ -51,3 +51,16 @@ Status key:
 - Cloud deployment.
 - Real bank integration.
 - External validation on a second real dataset.
+
+
+## Addendum — 2026-12-11: scoring engine replaced (branch `feat/transformer-primary`, PR #31, not merged)
+
+The snapshot above (`ca7d595`) is kept as it was. On this branch the facts below supersede it; they become true on `main` only when PR #31 merges.
+
+| Item (supersedes) | Where | Status | Notes |
+|---|---|---|---|
+| Live scoring: account-history Transformer (supersedes "Rules baseline v1 scoring" and the out-of-scope line "Trained model or Transformer in live scoring") | `lib/ml/`, `lib/server/ml/`, `models/account-transformer/active.json` | IMPL | Only engine for new assessments; no rules fallback; ineligible or missing model → "model unavailable". Trained on synthetic Sparkov data only (`ml/reports/sparkov-account-transformer-v1.md`). |
+| Rules baseline v1 / v1.1 | removed (`lib/fraudAnalysis.ts`, `lib/riskBands.ts`) | Historical | Earlier scores kept and labelled historical; migration 0005 refuses new rules rows. |
+| Feature engineering and account baseline (display only) | removed (`lib/featureEngineering.ts`, `lib/behavioralBaseline.ts`) | Superseded | Account history is now a model input (`lib/ml/accountSequence.ts`). |
+| Explanations (supersedes out-of-scope "SHAP/LIME explanations") | `lib/ml/explain.ts` | IMPL | Exact Shapley values over 5 feature groups plus history occlusion; attention not used. |
+| Sparkov account-history experiment | `ml/src/layernet_ml/sparkov_experiment.py` | EXP → served | Preregistered; 3 seeds; baselines; report generated from the manifest. |

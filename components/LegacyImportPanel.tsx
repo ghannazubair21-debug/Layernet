@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { formatScore } from "@/lib/assessmentView";
 import { Trash2, Upload } from "lucide-react";
 import Panel from "@/components/Panel";
 import { formatAmount } from "@/lib/currency";
@@ -153,7 +154,7 @@ export default function LegacyImportPanel({ savedTransactionIds }: { savedTransa
                         <td className="ln-data py-1 pr-3">{record.transactionId}</td>
                         <td className="ln-data py-1 pr-3">{record.timestamp.replace("T", " ").slice(0, 16)}</td>
                         <td className="ln-data py-1 pr-3">{formatAmount(record.amount, record.currency)}</td>
-                        <td className="ln-data py-1">{record.riskScore} (legacy)</td>
+                        <td className="ln-data py-1">{record.assessment ? `${formatScore(record.assessment)} (legacy)` : "—"}</td>
                       </tr>
                     ))}
                   </tbody>

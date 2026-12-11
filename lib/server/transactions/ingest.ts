@@ -1,21 +1,22 @@
 /**
- * Server-side ingest of one manually entered transaction: validate, pseudonymize
- * references (D4), score with the rules baseline on the server, and persist the
- * immutable fact and its first assessment in a single database transaction.
+ * Server-side ingest of one manually entered transaction: validate,
+ * pseudonymize references (D4), store the immutable fact, and score it with
+ * the deployed account-history Transformer against the account's earlier
+ * stored transactions — all in one database transaction.
  *
- * The client never supplies a score: whatever the browser computed for display,
- * the stored assessment is recomputed here from the stored inputs.
+ * The client never supplies a score. If the model is not deployed, fails its
+ * integrity check, or the transaction is outside the model's input contract,
+ * the fact is still stored but no assessment is written, and the response
+ * says why ("unavailable"). The rules baseline is not used for new
+ * assessments and is not a fallback.
  */
-import { createHash, createHmac, randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { RiskAssessment, TransactionFact } from "@/lib/domain/contracts";
-import { analyzeTransaction } from "@/lib/fraudAnalysis";
 import type { Database } from "@/lib/server/db/database";
 import { appendRiskAssessment, assertStorableAmount, insertTransactionFact } from "@/lib/server/db/repository";
-
-/** Identifies the exact inputs the rules baseline scores (see rulesInput below). */
-export const RULES_INPUT_SCHEMA_VERSION = "layernet.rules-input.v1";
-export const RULES_ASSESSOR = { kind: "rules", name: "LayerNet rules baseline", version: "1.1" } as const;
+import { assessWithModel } from "@/lib/server/ml/modelAssessment";
+import { loadActiveModel, type ModelLoadResult } from "@/lib/server/ml/modelRegistry";
 
 const optionalText = (max: number) =>
   z.string().trim().max(max).optional().transform((value) => (value ? value : null));
@@ -43,8 +44,13 @@ export function pseudonymize(kind: "account" | "device", raw: string, key: strin
 
 export const MIN_PSEUDONYM_KEY_LENGTH = 32;
 
+/** What happened to model scoring for a stored fact. */
+export type ModelStatus =
+  | { status: "scored"; modelVersion: string }
+  | { status: "unavailable"; modelVersion: string | null; reasons: string[] };
+
 export type IngestResult =
-  | { status: "created"; fact: TransactionFact; assessment: RiskAssessment; notices: string[] }
+  | { status: "created"; fact: TransactionFact; assessment: RiskAssessment | null; model: ModelStatus; notices: string[] }
   | { status: "duplicate"; existingId: string };
 
 /**
@@ -55,7 +61,7 @@ export async function ingestManualTransaction(
   db: Database,
   context: { workspaceId: string; userId: string },
   raw: unknown,
-  options: { pseudonymKey?: string; now?: Date } = {},
+  options: { pseudonymKey?: string; now?: Date; model?: ModelLoadResult } = {},
 ): Promise<IngestResult> {
   const input = TransactionInputSchema.parse(raw);
   assertStorableAmount(input.amount);
@@ -87,45 +93,28 @@ export async function ingestManualTransaction(
     ingestedAt: now.toISOString(),
   };
 
-  // Exactly the fields the rules baseline reads, in a fixed order, hashed for reproducibility.
-  const rulesInput = {
-    transactionId: fact.sourceTransactionId,
-    timestamp: fact.eventTime,
-    amount: fact.amount,
-    currency: fact.currency ?? undefined,
-    type: fact.type,
-    channel: fact.channel ?? undefined,
-    location: fact.location ?? undefined,
-  };
-  const result = analyzeTransaction(rulesInput);
-  const inputSha256 = createHash("sha256")
-    .update(JSON.stringify([RULES_INPUT_SCHEMA_VERSION, rulesInput.transactionId, rulesInput.timestamp, rulesInput.amount,
-      rulesInput.currency ?? null, rulesInput.type, rulesInput.channel ?? null, rulesInput.location ?? null]))
-    .digest("hex");
+  const loaded = options.model ?? (await loadActiveModel());
 
   return db.transaction(async (tx) => {
     const inserted = await insertTransactionFact(tx, fact);
     if (inserted.status === "duplicate") return { status: "duplicate", existingId: inserted.existingId };
-    const assessment = await appendRiskAssessment(tx, {
-      id: randomUUID(),
-      workspaceId: fact.workspaceId,
-      transactionId: inserted.fact.id,
-      assessor: { ...RULES_ASSESSOR },
-      mode: "primary",
-      featureSchemaVersion: RULES_INPUT_SCHEMA_VERSION,
-      inputSha256,
-      score: result.riskScore,
-      scoreScale: { min: 0, max: 100 },
-      scoreSemantics: "uncalibrated-heuristic",
-      calibrationRef: null,
-      threshold: null,
-      decision: result.decision,
-      factors: result.factors,
-      limitations: result.limitations,
-      assessedAt: now.toISOString(),
-      recordedAt: now.toISOString(),
-      legacyImport: false,
-    });
-    return { status: "created", fact: inserted.fact, assessment, notices: [...new Set(notices)] };
+    const outcome = await assessWithModel(tx, inserted.fact, loaded, now);
+    if (outcome.status === "unavailable") {
+      return {
+        status: "created",
+        fact: inserted.fact,
+        assessment: null,
+        model: { status: "unavailable", modelVersion: outcome.modelVersion, reasons: outcome.reasons },
+        notices: [...new Set(notices)],
+      };
+    }
+    const assessment = await appendRiskAssessment(tx, outcome.assessment);
+    return {
+      status: "created",
+      fact: inserted.fact,
+      assessment,
+      model: { status: "scored", modelVersion: outcome.modelVersion },
+      notices: [...new Set(notices)],
+    };
   });
 }

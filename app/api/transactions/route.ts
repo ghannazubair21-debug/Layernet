@@ -5,10 +5,15 @@ import {
   readRecordBody,
   recordsErrorResponse,
 } from "@/lib/server/api/records";
-import { explainRecordedTransaction } from "@/lib/server/transactions/analysis";
+import { unscoredReasons } from "@/lib/server/ml/modelAssessment";
+import { loadActiveModel } from "@/lib/server/ml/modelRegistry";
 import { ingestManualTransaction } from "@/lib/server/transactions/ingest";
 
-/** Recent transactions in the caller's workspace, each with its latest primary assessment. */
+/**
+ * Recent transactions in the caller's workspace, each with its latest primary
+ * assessment. A transaction without one carries `modelStatus` saying why the
+ * model did not score it.
+ */
 export async function GET(request: Request) {
   const begun = await beginRecordsRequest(request, ["transaction.read", "assessment.read"], { write: false });
   if (!begun.ok) return begun.response;
@@ -17,16 +22,23 @@ export async function GET(request: Request) {
   if (!Number.isInteger(limit) || limit < 1 || limit > 500) return jsonResponse({ error: "limit must be an integer from 1 to 500." }, 400);
   try {
     const items = await listRecentTransactions(begun.value.db, begun.value.access.workspace.id, { limit });
-    return jsonResponse({ workspaceId: begun.value.access.workspace.id, items });
+    const loaded = items.some((item) => item.latestPrimaryAssessment === null) ? await loadActiveModel() : null;
+    return jsonResponse({
+      workspaceId: begun.value.access.workspace.id,
+      items: items.map((item) => (item.latestPrimaryAssessment === null && loaded
+        ? { ...item, modelStatus: { status: "unavailable", ...unscoredReasons(item.fact, loaded) } }
+        : item)),
+    });
   } catch (error) {
     return recordsErrorResponse(error, "transactions");
   }
 }
 
 /**
- * Records one manually entered transaction and scores it on the server with the
- * rules baseline. 201 with the stored fact and assessment; 409 if the source id
- * already exists in this workspace (nothing is overwritten).
+ * Records one manually entered transaction and scores it on the server with
+ * the deployed account-history Transformer. 201 with the stored fact, the
+ * model assessment (null when the model could not score it) and `model`
+ * saying which; 409 if the source id already exists in this workspace.
  */
 export async function POST(request: Request) {
   const begun = await beginRecordsRequest(request, ["transaction.create", "assessment.create"], { write: true });
@@ -39,16 +51,7 @@ export async function POST(request: Request) {
     if (result.status === "duplicate") {
       return jsonResponse({ error: "A transaction with this id already exists in this workspace.", existingId: result.existingId }, 409);
     }
-    // The record is already committed; an explanation failure must not turn that into an error response.
-    let analysis = null;
-    const notices = [...result.notices];
-    try {
-      analysis = await explainRecordedTransaction(db, result.fact);
-    } catch {
-      console.error("[layernet:transactions] explanation unavailable after a successful write.");
-      notices.push("The transaction was saved, but its explanation could not be loaded. Open it from History.");
-    }
-    return jsonResponse({ fact: result.fact, assessment: result.assessment, analysis, notices }, 201);
+    return jsonResponse({ fact: result.fact, assessment: result.assessment, model: result.model, notices: result.notices }, 201);
   } catch (error) {
     return recordsErrorResponse(error, "transactions");
   } finally {

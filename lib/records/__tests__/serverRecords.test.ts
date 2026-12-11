@@ -21,8 +21,20 @@ const item = (overrides: { decision?: "Clear" | "Review" | "Block"; currency?: s
     accountRef: `hmac1:${"a".repeat(64)}`, channel: "Web", location: null, deviceRef: null,
     provenance: { kind: "manual-entry", enteredBy: "2d7e6f5a-1b2c-4d3e-8f90-0a1b2c3d4e5f" }, ingestedAt: "2026-11-28T10:00:01.000Z",
   } as ServerTransactionItem["fact"],
-  latestPrimaryAssessment: { score: 72, decision: overrides.decision ?? "Review", legacyImport: overrides.legacy ?? false } as ServerTransactionItem["latestPrimaryAssessment"],
+  latestPrimaryAssessment: {
+    id: "9d7e6f5a-1b2c-4d3e-8f90-0a1b2c3d4e5f", workspaceId: "1d7e6f5a-1b2c-4d3e-8f90-0a1b2c3d4e5f", transactionId: "8d7e6f5a-1b2c-4d3e-8f90-0a1b2c3d4e5f",
+    assessor: overrides.legacy
+      ? { kind: "rules", name: "LayerNet rules baseline", version: "v1.1" }
+      : { kind: "model", family: "temporal-transformer", modelVersion: "m-v1", artifactSha256: "b".repeat(64) },
+    mode: "primary", featureSchemaVersion: "f", inputSha256: null,
+    score: overrides.legacy ? 72 : 0.72, scoreScale: overrides.legacy ? { min: 0, max: 100 } : { min: 0, max: 1 },
+    scoreSemantics: overrides.legacy ? "uncalibrated-heuristic" : "uncalibrated-model-score", calibrationRef: null, threshold: null,
+    decision: overrides.decision ?? "Review", factors: [], limitations: [], explanation: null,
+    assessedAt: null, recordedAt: "2026-11-28T10:00:02.000Z", legacyImport: overrides.legacy ?? false,
+  } as ServerTransactionItem["latestPrimaryAssessment"],
 });
+
+const SCORED_RESPONSE = { fact: item().fact, assessment: null, model: { status: "unavailable", modelVersion: null, reasons: ["No trained model is deployed on this server."] }, notices: ["n"] };
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -30,20 +42,22 @@ afterEach(() => {
 
 describe("toUiTransaction", () => {
   it("maps a stored record to the history view, keeping pseudonyms and the stored decision", () => {
-    expect(toUiTransaction(item())).toEqual({
+    expect(toUiTransaction(item())).toMatchObject({
       recordId: "8d7e6f5a-1b2c-4d3e-8f90-0a1b2c3d4e5f", transactionId: "TX-1", timestamp: "2026-11-28T10:00:00.000Z", amount: 50.5, type: "Purchase", currency: "PKR",
-      accountId: `hmac1:${"a".repeat(64)}`, channel: "Web", riskScore: 72, risk: "Medium", status: "Reviewed",
+      accountId: `hmac1:${"a".repeat(64)}`, channel: "Web", risk: "Medium", status: "Reviewed",
+      assessment: { assessorKind: "model", modelVersion: "m-v1", score: 0.72, decision: "Review" },
     });
   });
 
   it("shows a legacy import with unknown currency as unknown, with its saved decision", () => {
     const ui = toUiTransaction(item({ currency: null, decision: "Block", legacy: true }));
-    expect(ui).toMatchObject({ risk: "High", status: "Flagged" });
+    expect(ui).toMatchObject({ risk: "High", status: "Flagged", assessment: { assessorKind: "rules", score: 72, legacyImport: true } });
     expect(ui).not.toHaveProperty("currency");
   });
 
-  it("skips a record without an assessment", () => {
-    expect(toUiTransaction({ ...item(), latestPrimaryAssessment: null })).toBeNull();
+  it("shows a record without an assessment as not scored, with the model's reasons and no score", () => {
+    const ui = toUiTransaction({ ...item(), latestPrimaryAssessment: null, modelStatus: { status: "unavailable", modelVersion: "m-v1", reasons: ["Currency must be USD."] } });
+    expect(ui).toMatchObject({ assessment: null, risk: null, status: "Unscored", unavailable: { modelVersion: "m-v1", reasons: ["Currency must be USD."] } });
   });
 });
 
@@ -59,10 +73,13 @@ describe("records API client", () => {
   });
 
   it("sends only the server's input fields, never a score", async () => {
-    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => Response.json({ analysis: null, notices: ["n"] }, { status: 201 }));
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => Response.json(SCORED_RESPONSE, { status: 201 }));
     vi.stubGlobal("fetch", fetchMock);
     const result = await recordTransaction({ transactionId: "TX-9", timestamp: "2026-11-28T10:00:00.000Z", amount: 5, currency: "USD", type: "Purchase", accountId: "ACC" });
-    expect(result).toEqual({ analysis: null, notices: ["n"] });
+    expect(result).toEqual({
+      analysis: { transactionId: "TX-1", assessment: null, unavailable: { modelVersion: null, reasons: ["No trained model is deployed on this server."] } },
+      notices: ["n"],
+    });
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
       sourceTransactionId: "TX-9", eventTime: "2026-11-28T10:00:00.000Z", amount: 5, currency: "USD", type: "Purchase", accountRef: "ACC",
     });
@@ -122,7 +139,7 @@ describe("workspace scope", () => {
         ? Response.json({ importBatchId: "b", received: 0, imported: 0, duplicates: [], rejected: [], referencesDropped: 0 })
         : url.startsWith("/api/cases")
           ? Response.json({ items: [] })
-          : Response.json({ items: [], analysis: null }, { status: 201 }),
+          : Response.json({ items: [], ...SCORED_RESPONSE }, { status: 201 }),
     );
     vi.stubGlobal("fetch", fetchMock);
     await fetchServerTransactions();

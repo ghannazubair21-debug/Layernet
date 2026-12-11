@@ -40,8 +40,9 @@ test("analysis: validation focus, currency capture, and history details dialog",
   await page.getByLabel("Timestamp").fill("2026-01-15T12:00");
   await page.getByRole("button", { name: "Analyze Transaction" }).click();
 
-  await expect(page.getByText("Transaction analyzed and saved to History.")).toBeVisible();
-  await expect(page.getByText(/^Amount baseline: PKR 25,000\.00 contributes 43 points/)).toBeVisible();
+  await expect(page.getByText("Transaction saved to this browser's History.")).toBeVisible();
+  // PKR is outside the model's input contract: recorded, not scored, never converted.
+  await expect(page.getByText("Model score unavailable — no risk score was produced.")).toBeVisible();
 
   await gotoReady(page, "/history");
   const detailsButton = page.getByRole("button", { name: "View details for TX-E2E-PKR-1" });

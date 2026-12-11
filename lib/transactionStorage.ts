@@ -1,5 +1,6 @@
+import { AssessmentViewSchema, RISK_FOR_DECISION, STATUS_FOR_DECISION, legacyLocalAssessment } from "./assessmentView";
 import { isCurrencyCode } from "./currency";
-import type { RiskLevel, Transaction, TransactionRepository } from "./types";
+import type { Transaction, TransactionDecision, TransactionRepository } from "./types";
 
 export const STORAGE_KEY = "layernet-transactions";
 export const TRANSACTIONS_UPDATED_EVENT = "layernet-transactions-updated";
@@ -22,27 +23,36 @@ export function decodeTransaction(value: unknown): Transaction | null {
   // Migrate the previous { id, device } shape without losing stored history.
   const transactionId = typeof value.transactionId === "string" ? value.transactionId : value.id;
   const channel = typeof value.channel === "string" ? value.channel : value.device;
-  const validRisk = value.risk === "Low" || value.risk === "Medium" || value.risk === "High";
-  const validStatus = value.status === "Cleared" || value.status === "Flagged" || value.status === "Reviewed";
-
   if (
     typeof transactionId !== "string" ||
     typeof value.amount !== "number" || !Number.isFinite(value.amount) || value.amount < 0 ||
     typeof value.type !== "string" ||
-    typeof value.timestamp !== "string" || !Number.isFinite(Date.parse(value.timestamp)) ||
-    typeof value.riskScore !== "number" || !Number.isFinite(value.riskScore) ||
-    !validRisk || !validStatus
+    typeof value.timestamp !== "string" || !Number.isFinite(Date.parse(value.timestamp))
   ) return null;
 
-  const transaction: Transaction = {
-    transactionId,
-    amount: value.amount,
-    type: value.type,
-    timestamp: new Date(value.timestamp).toISOString(),
-    riskScore: value.riskScore,
-    risk: value.risk as RiskLevel,
-    status: value.status as Transaction["status"],
-  };
+  const base = { transactionId, amount: value.amount, type: value.type, timestamp: new Date(value.timestamp).toISOString() };
+  let transaction: Transaction;
+  if ("assessment" in value) {
+    // Current shape: the stored assessment view (or null when the model could not score it).
+    if (value.assessment === null) {
+      const reasons = isRecord(value.unavailable) && Array.isArray(value.unavailable.reasons)
+        ? value.unavailable.reasons.filter((reason): reason is string => typeof reason === "string")
+        : [];
+      const modelVersion = isRecord(value.unavailable) && typeof value.unavailable.modelVersion === "string" ? value.unavailable.modelVersion : null;
+      transaction = { ...base, assessment: null, unavailable: { modelVersion, reasons }, risk: null, status: "Unscored" };
+    } else {
+      const parsed = AssessmentViewSchema.safeParse(value.assessment);
+      if (!parsed.success) return null;
+      transaction = { ...base, assessment: parsed.data, risk: RISK_FOR_DECISION[parsed.data.decision], status: STATUS_FOR_DECISION[parsed.data.decision] };
+    }
+  } else {
+    // Shape saved by the former rules baseline: keep its score, shown as a historical rules score.
+    const validRisk = value.risk === "Low" || value.risk === "Medium" || value.risk === "High";
+    const decision = ({ Cleared: "Clear", Reviewed: "Review", Flagged: "Block" } as const)[String(value.status) as "Cleared"];
+    if (typeof value.riskScore !== "number" || !Number.isFinite(value.riskScore) || !validRisk || decision === undefined) return null;
+    const legacyDecision: TransactionDecision = decision;
+    transaction = { ...base, assessment: legacyLocalAssessment(value.riskScore, legacyDecision), risk: RISK_FOR_DECISION[legacyDecision], status: STATUS_FOR_DECISION[legacyDecision] };
+  }
 
   // Keep a recorded, well-formed currency; legacy or malformed values decode as unknown (field absent).
   if (isCurrencyCode(value.currency)) transaction.currency = value.currency;

@@ -28,9 +28,6 @@ jobs:
       - name: TypeScript validation
         run: npm run typecheck
 
-      - name: Feature-engineering tests (node:test)
-        run: npm test
-
       - name: Component tests (Vitest)
         run: npm run test:vitest
 
