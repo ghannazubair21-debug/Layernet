@@ -203,14 +203,14 @@ The UI still uses browser-local history. Wiring it to these APIs, and the legacy
 
 ## Update — 2026-12-09 (model assessments, migration 0005)
 
-**Migration 0005 (`db/migrations/0005_model_assessments.sql`) is NOT yet applied to the Production database**; applying it is an owner step after review.
+**Migration 0005 (`db/migrations/0005_model_assessments.sql`) was applied to the Production database on 2026-12-11**, by owner approval, immediately before PR #31 was merged (`8e9f70b`). The 8 existing assessments were unchanged (the same MD5 fingerprint over every original column before and after), and the gap between the migration and the merge was about two minutes.
 
 **Rehearsal on a Neon branch (2026-12-11).** The owner created a branch of the production database (separate endpoint, checked by hostname). `scripts/db-migrate.mjs` applied 0005 there on top of 0001–0004. Results:
 
 - The 8 existing assessments (7 rules, 1 legacy-import rules) are unchanged: an MD5 fingerprint over every original column was identical before and after.
 - In a rolled-back transaction: a model row with an explanation was accepted; a model row without one, a new non-legacy rules row, and a rules row with an explanation were refused (`23514`, `risk_assessments_model_explained` / `risk_assessments_no_new_rules`); a legacy-import rules row was accepted. Both new constraints are `NOT VALID`, as designed.
 
-**Production order.** One database serves Development, Preview and Production, and the code on `main` still writes rules assessments, which 0005 refuses. Apply 0005 to Production immediately before merging the Transformer branch, then merge at once; until the new deployment is live, saving new transactions fails.
+**Production order (followed 2026-12-11).** One database serves Development, Preview and Production, and the code on `main` before the merge still wrote rules assessments, which 0005 refuses. So 0005 was applied immediately before the merge, and the merge followed at once.
 
 - Adds nullable `risk_assessments.explanation jsonb` (the model's stored explanation; see `docs/ml/MODEL_SERVING_CONTRACT_v2.md`).
 - `risk_assessments_model_explained` (NOT VALID): a model assessment must have an explanation.

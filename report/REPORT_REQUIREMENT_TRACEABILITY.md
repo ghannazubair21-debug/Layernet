@@ -28,9 +28,9 @@ Requirement IDs match Tables 3.3, 3.4 and 3.9 in the current build. Paths were v
 | NFR-08 | Maintainability (typed modules, repository) | 3.6, 4.3 | Layered design | `lib/types.ts`, `lib/transactionService.ts` | Code structure | Met |
 
 
-## Addendum — 2026-12-11: scoring engine replaced (branch `feat/transformer-primary`, PR #31, not merged)
+## Addendum — 2026-12-11: scoring engine replaced (branch `feat/transformer-primary`; merged 2026-12-11 as `8e9f70b` (PR #31))
 
-The snapshot above (`ca7d595`) is kept as it was. On this branch the facts below supersede it; they become true on `main` only when PR #31 merges.
+The snapshot above (`ca7d595`) is kept as it was. The facts below supersede it; they are true on `main` since PR #31 was merged on 2026-12-11.
 
 | ID | Requirement (short) | Design element | Source file(s) | Verification | Status |
 |---|---|---|---|---|---|
