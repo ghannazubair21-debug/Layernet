@@ -83,8 +83,8 @@ There is no deployment configuration in the repo (no `vercel.json`, `vercel.ts` 
 | `LayerNet_Project_Documents_Download.zip` (Oct 2026, 6 md) and `LayerNet_Project_Documentation.zip` (Nov 17, 11 md: PRD, ARCHITECTURE, RULES, TECHSTACK, docs/*) | Earlier product and design intent | Historical. Superseded by the repo where they conflict. The `(1)` copy is byte-identical. |
 
 
-## Addendum — 2026-12-11: scoring engine replaced (branch `feat/transformer-primary`, PR #31, not merged)
+## Addendum — 2026-12-11: scoring engine replaced (branch `feat/transformer-primary`; merged 2026-12-11 as `8e9f70b` (PR #31))
 
-The snapshot above (`ca7d595`) is kept as it was. On this branch the facts below supersede it; they become true on `main` only when PR #31 merges.
+The snapshot above (`ca7d595`) is kept as it was. The facts below supersede it; they are true on `main` since PR #31 was merged on 2026-12-11.
 
 - `lib/fraudAnalysis.ts` (the rules heuristic described above) is removed on this branch. New assessments come only from the account-history Transformer (`lib/ml/`, `lib/server/ml/`), loaded from a SHA-256-pinned bundle; see `docs/ml/MODEL_SERVING_CONTRACT_v2.md`.
