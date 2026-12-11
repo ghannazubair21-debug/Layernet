@@ -92,8 +92,8 @@ export default function HealthPage() {
             <ScanSearch aria-hidden="true" className="size-5" />
           </span>
           <p className="layernet-label mt-3">Scoring engine</p>
-          <p className="mt-1.5 text-lg font-semibold text-[var(--text)]">Rules baseline v1</p>
-          <p className="mt-1 text-xs text-[var(--muted-text)]">Active for all normal transaction analysis.</p>
+          <p className="mt-1.5 text-lg font-semibold text-[var(--text)]">Account-history Transformer</p>
+          <p className="mt-1 text-xs text-[var(--muted-text)]">The only engine for new assessments; if its model file is missing or fails its checks, transactions are recorded as unavailable. Not probed by this page.</p>
         </div>
 
         <div className="layernet-card p-5">
@@ -215,11 +215,11 @@ export default function HealthPage() {
         <ul className="space-y-2.5 text-sm text-[var(--muted-text)]">
           <li className="flex gap-2.5">
             <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[var(--rose-gold)]" />
-            Scores are uncalibrated heuristic priorities, not fraud probabilities or validated model predictions.
+            Model scores are not fraud probabilities: the model was trained and evaluated only on synthetic Sparkov data, and its performance on real traffic is not measured.
           </li>
           <li className="flex gap-2.5">
             <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[var(--rose-gold)]" />
-            Behavioral features are calculated when identifiers and saved history are available, but they do not currently affect the score.
+            Only USD Purchase transactions on the Web, POS or an unprovided channel with an account reference are scored; everything else is recorded with the reasons.
           </li>
           <li className="flex gap-2.5">
             <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[var(--rose-gold)]" />
@@ -227,7 +227,7 @@ export default function HealthPage() {
           </li>
           <li className="flex gap-2.5">
             <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[var(--rose-gold)]" />
-            No durable backend, model-serving endpoint, or live health telemetry is configured.
+            No live health telemetry or model monitoring (score drift, unavailable rate) is configured.
           </li>
         </ul>
         <Link href="/benchmark" className="layernet-button mt-4 px-4 py-2 text-sm">

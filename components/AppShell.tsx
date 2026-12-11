@@ -424,8 +424,8 @@ export default function AppShell({ children, authEnabled = false }: { children: 
         </main>
         <footer className="border-t border-[var(--border)] px-4 py-4 sm:px-6 lg:px-8">
           <p className="text-xs text-[var(--muted-text)]">
-            LayerNet research prototype · heuristic priorities are not fraud probabilities · benchmark replay is
-            dataset-scoped, not live prediction.
+            LayerNet research prototype · model scores are not fraud probabilities; the model was evaluated on synthetic data only ·
+            benchmark replay is dataset-scoped, not live prediction.
           </p>
         </footer>
       </div>

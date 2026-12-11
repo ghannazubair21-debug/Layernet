@@ -249,11 +249,11 @@ export default function Page() {
           <ul className="space-y-3 text-sm">
             <li className="flex items-center justify-between gap-3">
               <span className="text-[var(--muted-text)]">Scoring engine</span>
-              <span className="layernet-status layernet-status--success">Rules baseline v1</span>
+              <span className="layernet-status layernet-status--success">Account-history Transformer</span>
             </li>
             <li className="flex items-center justify-between gap-3">
               <span className="text-[var(--muted-text)]">Trained ML</span>
-              <span className="text-right text-xs text-[var(--text)]">ULB benchmark replay only — not live scoring</span>
+              <span className="text-right text-xs text-[var(--text)]">Live scoring (synthetic-only evaluation); ULB replay on Benchmark</span>
             </li>
             <li className="flex items-center justify-between gap-3">
               <span className="text-[var(--muted-text)]">AI assistant</span>
