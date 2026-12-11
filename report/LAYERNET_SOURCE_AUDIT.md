@@ -81,3 +81,10 @@ There is no deployment configuration in the repo (no `vercel.json`, `vercel.ts` 
 | `LayerNet_2.0_Professional_FYP_Master_Proposal.docx` (4,276 w), `LayerNet_FYP_Master_Proposal_Roadmap_v2.docx` (2,477 w, 22 Sep 2026) | Title "LAYERNET 2.0 Multi-Layered Transformer-Based Fraud Detection, Analysis & Investigation Intelligence System"; 8 intelligence layers; web **and mobile** app; roles (analysts, managers, compliance, ML engineers); Transformer + classical + ensemble in the product; explainable AI | Web only (responsive; no mobile app). Single user; no roles or auth. Live score = rules baseline v1. Classical models and the ensemble are offline, and only XGBoost and Random Forest are exposed, via the Benchmark page. Transformer offline only. Explanations = rule contributions (no SHAP/LIME). Several layers (context intelligence, investigation intelligence beyond the dossier) are **planned/not implemented**. |
 | `LayerNet_FYP_Chapters_1-4_Explained_Guide.docx` (4,758 w, 68 tables, 12 images) | A study guide following NUML Appendix H, with the recipient-history research direction | Consistent with the current report structure. A guide, not evidence. |
 | `LayerNet_Project_Documents_Download.zip` (Oct 2026, 6 md) and `LayerNet_Project_Documentation.zip` (Nov 17, 11 md: PRD, ARCHITECTURE, RULES, TECHSTACK, docs/*) | Earlier product and design intent | Historical. Superseded by the repo where they conflict. The `(1)` copy is byte-identical. |
+
+
+## Addendum — 2026-12-11: scoring engine replaced (branch `feat/transformer-primary`, PR #31, not merged)
+
+The snapshot above (`ca7d595`) is kept as it was. On this branch the facts below supersede it; they become true on `main` only when PR #31 merges.
+
+- `lib/fraudAnalysis.ts` (the rules heuristic described above) is removed on this branch. New assessments come only from the account-history Transformer (`lib/ml/`, `lib/server/ml/`), loaded from a SHA-256-pinned bundle; see `docs/ml/MODEL_SERVING_CONTRACT_v2.md`.

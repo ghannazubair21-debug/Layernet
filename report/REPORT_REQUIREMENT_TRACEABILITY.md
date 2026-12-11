@@ -26,3 +26,17 @@ Requirement IDs match Tables 3.3, 3.4 and 3.9 in the current build. Paths were v
 | NFR-06 | Honest labelling | 3.6 | All pages | pages and `lib/transactionMetrics.ts` | Page review | Met |
 | NFR-07 | Accessibility and responsiveness | 3.6 | AppShell, forms | `components/AppShell.tsx`, forms | Playwright role locators; QA sweep | Met (scripted sweep) |
 | NFR-08 | Maintainability (typed modules, repository) | 3.6, 4.3 | Layered design | `lib/types.ts`, `lib/transactionService.ts` | Code structure | Met |
+
+
+## Addendum — 2026-12-11: scoring engine replaced (branch `feat/transformer-primary`, PR #31, not merged)
+
+The snapshot above (`ca7d595`) is kept as it was. On this branch the facts below supersede it; they become true on `main` only when PR #31 merges.
+
+| ID | Requirement (short) | Design element | Source file(s) | Verification | Status |
+|---|---|---|---|---|---|
+| FR-03 (superseded) | Model score and contributions | Account-history Transformer runtime | `lib/ml/transformer.ts`, `lib/ml/explain.ts`, `lib/server/ml/modelAssessment.ts` | `lib/ml/__tests__/ml.test.ts`; `lib/server/ml/__tests__/deployedModel.test.ts` (TypeScript vs Python parity on the deployed bundle); e2e `analysis-flow` | Implemented (synthetic-only evaluation) |
+| FR-04 (superseded) | Account history | Sequence encoder (model input, not display-only) | `lib/ml/accountSequence.ts`, `lib/ml/eligibility.ts` | `lib/ml/__tests__/ml.test.ts`; `app/api/__tests__/records.routes.test.ts` | Implemented |
+| NFR-05 (extended) | SHA-256 model integrity in the app | Model registry | `lib/server/ml/modelRegistry.ts`, `models/account-transformer/active.json` | registry and deployed-model tests | Implemented |
+| RFR (new) | Preregistered account-history experiment | Sparkov runner | `ml/src/layernet_ml/sparkov_experiment.py`, `ml/reports/sparkov-account-transformer-prereg-v1.md` | `ml/tests/test_account_transformer.py` (run in CI) | Implemented; report `ml/reports/sparkov-account-transformer-v1.md` |
+
+`tests/feature-engineering.test.mjs` was retired with the modules it tested; `npm test` is Vitest.
