@@ -3,14 +3,14 @@ import { ArrowRight, FlaskConical, History, ScanSearch } from "lucide-react";
 
 const tiles = [
   {
-    title: "Heuristic Scoring",
-    text: "Review transparent score contributions; the priority score is not a fraud probability.",
+    title: "Model Scoring",
+    text: "Score a transaction with the account-history Transformer and see what moved the score; the model score is not a fraud probability.",
     href: "/analysis",
     icon: ScanSearch,
   },
   {
-    title: "Behavior Context",
-    text: "Compare against earlier saved activity when an account identifier and history are provided.",
+    title: "Account History",
+    text: "With an account reference, the model reads up to 32 earlier transactions of that account and shows which ones changed the score.",
     href: "/analysis",
     icon: History,
   },
@@ -29,9 +29,9 @@ export default function Home() {
         <p className="layernet-label layernet-accent">Fraud Intelligence Research Prototype</p>
         <h1 className="ln-display text-4xl text-[var(--text)] sm:text-5xl">Welcome to LayerNet</h1>
         <p className="text-base text-[var(--muted-text)]">
-          Analyze transaction details with an evidence-visible rules baseline, review available historical behavior,
-          and keep investigation decisions organized. No trained fraud model is currently connected to normal
-          analysis.
+          Score transactions with a small account-history Transformer, see the model&apos;s own evidence, and keep
+          investigation decisions organized. The model was trained and evaluated only on synthetic data; its score is
+          not a fraud probability.
         </p>
         <div className="flex flex-wrap gap-3 pt-1">
           <Link href="/dashboard" className="layernet-button layernet-button--primary px-5 py-2.5 text-sm">

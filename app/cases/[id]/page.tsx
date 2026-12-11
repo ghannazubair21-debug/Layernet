@@ -411,7 +411,7 @@ function CaseView({ caseId }: { caseId: string }) {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="space-y-5">
-          <Panel title={`Transactions (${item.transactionIds.length})`} subtitle="Scores are uncalibrated heuristics, not fraud probabilities.">
+          <Panel title={`Transactions (${item.transactionIds.length})`} subtitle="Model scores (0–1) and historical rules scores (0–100) are not fraud probabilities.">
             <LinkedTransactions
               detail={detail}
               lookup={(recordId) => byRecordId.get(recordId)}

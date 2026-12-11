@@ -79,7 +79,7 @@ export default function Page() {
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Panel title="Non-clear decisions" className="ln-enter">
           <p className="ln-data text-3xl font-semibold text-[var(--text)]">{loadError ? "—" : metrics.nonClearDecisions}</p>
-          <p className="mt-2 text-xs text-[var(--muted-text)]">Heuristic decisions marked for review or escalation.</p>
+          <p className="mt-2 text-xs text-[var(--muted-text)]">Stored decisions marked Review or Block.</p>
         </Panel>
         <Panel title="Saved analyses" className="ln-enter">
           <p className="ln-data text-3xl font-semibold text-[var(--text)]">{loadError ? "—" : metrics.total}</p>
@@ -146,10 +146,10 @@ export default function Page() {
         </Panel>
       </div>
 
-      <Panel title="Current heuristic inputs" className="ln-enter">
+      <Panel title="Current model inputs" className="ln-enter">
         <p className="text-sm text-[var(--muted-text)]">
-          Transaction amount, selected transaction types, selected channels, and UTC hour. Available behavioral,
-          location, and device features are not used to change this score.
+          Amount, clock time (UTC), day of week, channel (POS / Web / not provided) and up to 32 earlier transactions of
+          the same account. Location, device and merchant are not model inputs. Only USD Purchase transactions are scored.
         </p>
       </Panel>
     </section>
