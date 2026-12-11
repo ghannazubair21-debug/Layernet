@@ -1,0 +1,67 @@
+{
+  "experiment_id": "sparkov-account-transformer-v1",
+  "feature_schema_version": "layernet.account-sequence.v1",
+  "feature_names": [
+    "amount_log1p_div10",
+    "hour_sin",
+    "hour_cos",
+    "weekday_sin",
+    "weekday_cos",
+    "channel_pos",
+    "channel_web",
+    "channel_unknown",
+    "age_hours_log1p_div10",
+    "is_current"
+  ],
+  "max_history": 32,
+  "validation_start_utc": "2020-04-01T00:00:00Z",
+  "seeds": [
+    42,
+    123,
+    2026
+  ],
+  "transformer": {
+    "feature_count": 10,
+    "sequence_length": 33,
+    "model_width": 32,
+    "heads": 4,
+    "layers": 2,
+    "feedforward_width": 64,
+    "dropout": 0.1,
+    "epochs": 4,
+    "batch_size": 1024,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "optimizer": "AdamW",
+    "loss": "BCEWithLogits(pos_weight=train negatives/positives)",
+    "epoch_selection": "highest validation average precision"
+  },
+  "xgboost_history": {
+    "n_estimators": 600,
+    "learning_rate": 0.05,
+    "max_depth": 6,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "scale_pos_weight": "train negatives/positives",
+    "early_stopping_rounds": 50,
+    "eval_metric": "aucpr",
+    "tree_method": "hist"
+  },
+  "logistic_current": {
+    "class_weight": "balanced",
+    "max_iter": 2000,
+    "features": "first 9 current-transaction features"
+  },
+  "threshold_rule": "max validation F1; ties prefer higher precision, then higher threshold",
+  "served_seed_rule": "highest validation average precision among transformer seeds",
+  "calibration": "Platt scaling fit on validation logits of the served seed",
+  "block_rule": {
+    "precision_target": 0.9,
+    "rule": "lowest validation threshold with precision >= target; never below review"
+  },
+  "bootstrap": {
+    "unit": "account",
+    "resamples": 500,
+    "seed": 20261209
+  }
+}

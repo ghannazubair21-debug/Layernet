@@ -12,7 +12,9 @@ import { SkeletonRows } from "@/components/LoadingSkeleton";
 import { useStoredTransactions } from "@/lib/useStoredTransactions";
 import type { Transaction } from "@/lib/types";
 import { formatAmount } from "@/lib/currency";
-import { RULES_DECISION_HEADING, RULES_DECISION_LABELS } from "@/lib/transactionStatus";
+import { DECISION_HEADING, DECISION_LABELS } from "@/lib/transactionStatus";
+import AssessmentDetails, { UnavailableNotice } from "@/components/AssessmentDetails";
+import { formatScore } from "@/lib/assessmentView";
 
 const detailFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "full",
@@ -90,13 +92,13 @@ function TransactionDetail({ transaction, onClose }: { transaction: Transaction;
         <div className="space-y-5 px-5 py-5">
           <div className="flex items-center justify-between rounded-lg bg-[var(--surface-strong)] px-4 py-3">
             <RiskBadge risk={transaction.risk} />
-            <span className="ln-data text-lg font-semibold text-[var(--text)]">{transaction.riskScore}/100</span>
+            <span className="ln-data text-lg font-semibold text-[var(--text)]">{formatScore(transaction.assessment)}</span>
           </div>
 
           <dl>
             <DetailRow label="Amount" value={formatAmount(transaction.amount, transaction.currency)} />
             <DetailRow label="Type" value={transaction.type} />
-            <DetailRow label={RULES_DECISION_HEADING} value={RULES_DECISION_LABELS[transaction.status]} />
+            <DetailRow label={DECISION_HEADING} value={DECISION_LABELS[transaction.status]} />
             <DetailRow label="Timestamp" value={`${detailFormatter.format(new Date(transaction.timestamp))} UTC`} />
             <DetailRow label="Account ID" value={identifierLabel(transaction.accountId)} />
             <DetailRow label="Channel" value={transaction.channel ?? "Not provided"} />
@@ -125,6 +127,12 @@ function TransactionDetail({ transaction, onClose }: { transaction: Transaction;
             </div>
           ) : null}
 
+          {transaction.assessment ? (
+            <AssessmentDetails assessment={transaction.assessment} currency={transaction.currency} />
+          ) : (
+            <UnavailableNotice unavailable={transaction.unavailable} />
+          )}
+
           {transaction.recordId ? (
             <Link
               href={`/cases?new=${encodeURIComponent(transaction.recordId)}`}
@@ -135,7 +143,7 @@ function TransactionDetail({ transaction, onClose }: { transaction: Transaction;
           ) : null}
 
           <p className="text-xs text-[var(--muted-text)]">
-            Persisted fields only. The priority score is an uncalibrated heuristic, not a fraud probability.
+            Persisted fields only. Model scores are uncalibrated model outputs, not fraud probabilities; historical rules scores are shown as recorded.
           </p>
         </div>
       </div>

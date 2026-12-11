@@ -3,8 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Page from "@/app/analysis/page";
 import { RecordsModeProvider } from "@/lib/records/RecordsMode";
-import { analyzeTransaction } from "@/lib/fraudAnalysis";
 import { STORAGE_KEY } from "@/lib/transactionStorage";
+import { loadTestModel } from "@/lib/server/ml/__tests__/testModel";
+import { buildModelAssessment } from "@/lib/server/ml/modelAssessment";
+import type { TransactionFact } from "@/lib/domain/contracts";
 
 async function fillAndSubmit() {
   const user = userEvent.setup();
@@ -16,6 +18,24 @@ async function fillAndSubmit() {
   await user.click(screen.getByRole("button", { name: "Analyze Transaction" }));
 }
 
+const FACT_ID = "11111111-1111-4111-8111-111111111111";
+const fact: TransactionFact = {
+  id: FACT_ID,
+  workspaceId: "22222222-2222-4222-8222-222222222222",
+  sourceTransactionId: "TX-SERVER-1",
+  eventTime: "2026-01-15T12:00:00.000Z",
+  amount: 250,
+  currency: "USD",
+  type: "Purchase",
+  accountRef: "hmac1:acct",
+  channel: "Web",
+  location: "Lahore",
+  deviceRef: null,
+  provenance: { kind: "manual-entry", enteredBy: "33333333-3333-4333-8333-333333333333" },
+  ingestedAt: "2026-01-15T12:00:01.000Z",
+};
+
+
 beforeEach(() => {
   window.localStorage.clear();
 });
@@ -24,21 +44,36 @@ afterEach(() => {
 });
 
 describe("analysis form in a signed-in workspace", () => {
-  it("saves through the records API, shows the server's result and notices, and writes nothing to the browser", async () => {
-    const analysis = {
-      ...analyzeTransaction({ transactionId: "TX-SERVER-1", amount: 250, currency: "PKR", type: "Purchase", location: "Lahore", channel: "Web", timestamp: "2026-01-15T12:00:00.000Z" }),
-      features: { transactionsLastHour: null, transactionsLast24Hours: null, amountLast24Hours: null, locationChanged: null, channelChanged: null, deviceChanged: null, userBehavior: { amountZScore: null } },
-      behavioralBaseline: { accountId: null, historicalTransactionCount: 0 },
-    };
-    const fetchMock = vi.fn(async () => Response.json({ analysis, notices: ["Server notice."] }, { status: 201 }));
+  it("shows the server's stored model score, version and explanation, and writes nothing to the browser", async () => {
+    const loaded = loadTestModel();
+    if (!loaded.ok) throw new Error(loaded.reason);
+    const outcome = buildModelAssessment(loaded.model, fact, { time: fact.eventTime, amount: 250, channel: "web" }, [], { historyAvailable: 0, historyExcluded: [] }, new Date("2026-01-15T12:00:02.000Z"));
+    const assessment = { ...outcome.assessment, recordedAt: "2026-01-15T12:00:02.000Z" };
+    const modelVersion = loaded.model.bundle.modelVersion;
+    const fetchMock = vi.fn(async () =>
+      Response.json({ fact, assessment, model: { status: "scored", modelVersion }, notices: ["Server notice."] }, { status: 201 }),
+    );
     vi.stubGlobal("fetch", fetchMock);
     await fillAndSubmit();
 
-    expect(await screen.findByText("Transaction scored on the server and saved to your workspace.")).toBeInTheDocument();
+    expect(await screen.findByText("Transaction scored by the model on the server and saved to your workspace.")).toBeInTheDocument();
     expect(screen.getByText("Server notice.")).toBeInTheDocument();
-    expect(screen.getByText(`Priority score: ${analysis.riskScore}/100`)).toBeInTheDocument();
+    expect(screen.getAllByText(assessment.score.toFixed(3)).length).toBeGreaterThan(0);
+    expect(screen.getByText(modelVersion)).toBeInTheDocument();
+    expect(screen.getByText(/exact Shapley values/)).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith("/api/transactions", expect.objectContaining({ method: "POST" }));
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it("shows why the model could not score, with no score", async () => {
+    const reasons = ["Currency must be USD (got PKR)."];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ fact, assessment: null, model: { status: "unavailable", modelVersion: "m1", reasons }, notices: [] }, { status: 201 })),
+    );
+    await fillAndSubmit();
+    expect(await screen.findByText("Model score unavailable — no risk score was produced.")).toBeInTheDocument();
+    expect(screen.getByText(reasons[0])).toBeInTheDocument();
   });
 
   it("shows a repeated transaction ID as a field error and saves nothing", async () => {

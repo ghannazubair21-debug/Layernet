@@ -5,10 +5,13 @@ import { RotateCcw, ScanSearch } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import Panel from "@/components/Panel";
 import ScoreIndicator from "@/components/ScoreIndicator";
+import AssessmentDetails, { UnavailableNotice } from "@/components/AssessmentDetails";
+import RiskBadge from "@/components/RiskBadge";
+import { RISK_FOR_DECISION } from "@/lib/assessmentView";
 import { DuplicateTransactionError, RecordsApiError } from "@/lib/records/serverRecords";
 import { useTransactionStore } from "@/lib/records/transactionStore";
-import { DEFAULT_CURRENCY, SELECTABLE_CURRENCIES, formatAmount, type SelectableCurrency } from "@/lib/currency";
-import type { AnalysisResult, TransactionRecord } from "@/lib/types";
+import { DEFAULT_CURRENCY, SELECTABLE_CURRENCIES, type SelectableCurrency } from "@/lib/currency";
+import type { RecordedAnalysis, TransactionRecord } from "@/lib/types";
 
 function currentLocalDateTimeInput() {
   const now = new Date();
@@ -76,7 +79,7 @@ export default function Page() {
   const [timestamp, setTimestamp] = useState<string>("");
 
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<AnalysisResult | null>(null);
+  const [result, setResult] = useState<RecordedAnalysis | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saveMessage, setSaveMessage] = useState("");
   const [submitError, setSubmitError] = useState("");
@@ -130,8 +133,10 @@ export default function Page() {
       setNotices(saved.notices);
       setSaveMessage(
         store.mode === "server"
-          ? "Transaction scored on the server and saved to your workspace."
-          : "Transaction analyzed and saved to History.",
+          ? saved.analysis.assessment
+            ? "Transaction scored by the model on the server and saved to your workspace."
+            : "Transaction saved to your workspace without a model score (see why above)."
+          : "Transaction saved to this browser's History.",
       );
       window.requestAnimationFrame(() => {
         const node = resultRef.current;
@@ -182,7 +187,7 @@ export default function Page() {
       <PageHeader
         eyebrow="Investigation"
         title="Transaction Analysis"
-        subtitle="Review a transparent rules-based baseline. It is not a trained-model prediction."
+        subtitle="Score a transaction with the trained account-history Transformer and review the model's own evidence."
       />
 
       <div className="grid gap-4 lg:grid-cols-12">
@@ -207,7 +212,7 @@ export default function Page() {
               <Field
                 id="tx-account"
                 label="Account / User ID (optional)"
-                hint="Used only to compare against earlier transactions with the same ID."
+                hint="The model reads up to 32 earlier transactions of this account (stored only as a pseudonym). Required for a model score."
               >
                 <input
                   id="tx-account"
@@ -242,7 +247,7 @@ export default function Page() {
                 <Field
                   id="tx-currency"
                   label="Currency"
-                  hint="Stored with the amount. No conversion is applied; the score uses the nominal amount."
+                  hint="Stored with the amount; never converted. The current model scores USD Purchase transactions on the Web or POS channel only."
                 >
                   <select
                     id="tx-currency"
@@ -346,96 +351,43 @@ export default function Page() {
         <div ref={resultRef} className="lg:col-span-7">
           <Panel title="Assessment dossier" className="ln-enter">
             {result ? (
-              <div className="space-y-5">
-                <div className="flex flex-col items-center gap-5 rounded-lg bg-[var(--surface-strong)] p-5 sm:flex-row sm:items-center">
-                  <ScoreIndicator score={result.riskScore} size={170} />
-                  <div className="min-w-0 flex-1 space-y-2 text-center sm:text-left">
-                    <p className="text-lg font-semibold text-[var(--text)]">Risk: {result.risk}</p>
-                    <p className="ln-data text-2xl font-bold text-[var(--primary)]">
-                      Priority score: {result.riskScore}/100
-                    </p>
-                    <p className="text-sm text-[var(--muted-text)]">{result.scoreMeaning}</p>
-                    <p className="text-xs text-[var(--muted-text)]">Method: {result.method}</p>
-                    <p className="text-sm text-[var(--text)]">
-                      Decision:{" "}
-                      <strong
-                        className={
-                          result.decision === "Block"
-                            ? "text-[var(--danger)]"
-                            : result.decision === "Review"
-                              ? "text-[var(--warning-text)]"
-                              : "text-[var(--success-text)]"
-                        }
-                      >
-                        {result.decision}
-                      </strong>
-                    </p>
+              result.assessment ? (
+                <div className="space-y-5">
+                  <div className="flex flex-col items-center gap-5 rounded-lg bg-[var(--surface-strong)] p-5 sm:flex-row sm:items-center">
+                    <ScoreIndicator assessment={result.assessment} size={170} />
+                    <div className="min-w-0 flex-1 space-y-2 text-center sm:text-left">
+                      <p className="flex items-center justify-center gap-2 text-lg font-semibold text-[var(--text)] sm:justify-start">
+                        Risk: <RiskBadge risk={RISK_FOR_DECISION[result.assessment.decision]} />
+                      </p>
+                      <p className="text-sm text-[var(--text)]">
+                        Decision:{" "}
+                        <strong
+                          className={
+                            result.assessment.decision === "Block"
+                              ? "text-[var(--danger)]"
+                              : result.assessment.decision === "Review"
+                                ? "text-[var(--warning-text)]"
+                                : "text-[var(--success-text)]"
+                          }
+                        >
+                          {result.assessment.decision}
+                        </strong>
+                      </p>
+                      <p className="ln-data text-xs text-[var(--muted-text)]">Transaction {result.transactionId}</p>
+                    </div>
                   </div>
+                  <AssessmentDetails assessment={result.assessment} currency={resultCurrency} />
                 </div>
-
-                <div>
-                  <p className="layernet-label mb-2">Evidence and score contributions</p>
-                  <ul className="space-y-1.5">
-                    {result.factors.map((f) => (
-                      <li key={f} className="flex gap-2 text-sm text-[var(--muted-text)]">
-                        <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[var(--rose-gold)]" />
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <details className="rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-                  <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-[var(--text)]">
-                    Behavior context (not used in this score)
-                  </summary>
-                  <div className="border-t border-[var(--border)] px-4 py-3">
-                    <p className="text-sm text-[var(--muted-text)]">
-                      {result.behavioralBaseline.accountId
-                        ? `${result.behavioralBaseline.historicalTransactionCount} earlier transaction(s) for ${
-                            result.behavioralBaseline.accountId.startsWith("hmac1:")
-                              ? "this account (matched by its pseudonymised reference)"
-                              : `account ${result.behavioralBaseline.accountId}`
-                          }.`
-                        : "No account ID was supplied, so personal history and account velocity are unavailable."}
-                    </p>
-                    <ul className="mt-2 space-y-1 text-sm text-[var(--muted-text)]">
-                      <li>Transactions in prior 1 hour: {result.features.transactionsLastHour ?? "Unavailable"}</li>
-                      <li>Transactions in prior 24 hours: {result.features.transactionsLast24Hours ?? "Unavailable"}</li>
-                      <li>Prior 24-hour amount: {result.features.amountLast24Hours === null ? "Unavailable" : formatAmount(result.features.amountLast24Hours, resultCurrency)}</li>
-                      <li>Amount z-score vs account history: {result.features.userBehavior.amountZScore === null ? "Unavailable" : result.features.userBehavior.amountZScore.toFixed(2)}</li>
-                      <li>Location / channel / device change: {String(result.features.locationChanged)} / {String(result.features.channelChanged)} / {String(result.features.deviceChanged)}</li>
-                    </ul>
-                  </div>
-                </details>
-
-                <details className="rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-                  <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-[var(--text)]">Method limitations</summary>
-                  <ul className="space-y-1.5 border-t border-[var(--border)] px-4 py-3 text-sm text-[var(--muted-text)]">
-                    {result.limitations.map((limitation) => (
-                      <li key={limitation}>{limitation}</li>
-                    ))}
-                  </ul>
-                </details>
-
-                <div className="rounded-lg border-l-2 border-[var(--rose-gold)] bg-[var(--rose-tint)] px-4 py-3">
-                  <p className="layernet-label">Recommended action</p>
-                  <p className="mt-1 text-sm text-[var(--text)]">{result.recommendation}</p>
-                </div>
-
-
-                <details className="rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-                  <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-[var(--text)]">Explanation</summary>
-                  <p className="border-t border-[var(--border)] px-4 py-3 text-sm text-[var(--muted-text)]">{result.explanation}</p>
-                </details>
-              </div>
+              ) : (
+                <UnavailableNotice unavailable={result.unavailable} />
+              )
             ) : (
               <div className="flex flex-col items-center justify-center py-14 text-center">
                 <span className="flex size-14 items-center justify-center rounded-full bg-[var(--rose-tint)] text-[var(--primary)]">
                   <ScanSearch aria-hidden="true" className="size-7" />
                 </span>
                 <p className="mt-4 max-w-sm text-sm text-[var(--muted-text)]">
-                  Fill the form and click Analyze to see the current rules baseline and its evidence.
+                  Fill the form and click Analyze to score the transaction with the trained model and see its evidence.
                 </p>
               </div>
             )}

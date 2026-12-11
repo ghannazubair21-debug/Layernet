@@ -96,6 +96,22 @@ ml/.venv/Scripts/python -m layernet_ml.cli train-paysim-temporal `
 
 The run saves the three model artifacts and their source hash, feature/schema definition, split counts, training configuration, validation threshold selections, package versions, and held-out test metrics in `ml/artifacts/paysim-temporal-v1/manifest.json`. It reports uncalibrated ranking scores and is scoped to the synthetic PaySim recipient-history experiment; it is not sender-personalized modeling or evidence of generalization to real financial accounts. The artifact directory is Git-ignored. Existing ULB experiment artifacts are not touched.
 
+## Sparkov account-history Transformer (the app's scoring engine)
+
+Preregistration: `ml/reports/sparkov-account-transformer-prereg-v1.md`; frozen configuration: `ml/reports/sparkov-account-transformer-config-v1.json` (the runner refuses to start if it differs from the code).
+
+Data: download `fraudTrain.csv` and `fraudTest.csv` from Kaggle `kartik2112/fraud-detection` yourself, under the terms shown there, into `ml/data/sparkov/`. Record the source and licence in `ml/research/DATASET_REGISTER.md` before running.
+
+```powershell
+ml/.venv/Scripts/python -m layernet_ml.cli train-sparkov-account-transformer --data-dir ml/data/sparkov --output-dir ml/artifacts/sparkov-account-transformer-v1
+```
+
+It trains four arms (Transformer, Transformer without history, XGBoost on history aggregates, current-only logistic regression; three seeds where applicable), selects everything on validation, writes `selection-freeze.json`, then scores the test file once. It exports the served seed as a serving bundle to `models/account-transformer/sparkov-account-transformer-v1/` and verifies it with an independent NumPy forward pass. Deploying it is a separate, reviewed step: write `models/account-transformer/active.json` with the bundle's file SHA-256.
+
+Report: `PYTHONPATH=ml/src ml/.venv/Scripts/python -m layernet_ml.sparkov_report ml/artifacts/sparkov-account-transformer-v1 ml/reports/sparkov-account-transformer-v1.md` renders every number from `manifest.json` and lists this experiment's rows of `ml/research/DEVIATION_LOG.md`. The v1 run completed on 2026-12-10; its report is `ml/reports/sparkov-account-transformer-v1.md`.
+
+Tests: `PYTHONPATH="ml/src;ml/tests" ml/.venv/Scripts/python -m unittest ml.tests.test_account_transformer` (includes an end-to-end dry run on constructed data; no real data or metrics).
+
 ## License and limitations
 
 The raw dataset remains subject to the source host's terms and is never copied into this repository. Its anonymized PCA columns prevent human-readable evidence explanations, and its short time span and absent account IDs limit temporal/personalized conclusions. Report its results as benchmark results on this dataset only, not as production or general fraud performance.

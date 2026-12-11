@@ -63,6 +63,11 @@ const nextConfig: NextConfig = {
   // uses 127.0.0.1 while the dev server initializes with `localhost`, so allow
   // that origin for dev-only chunks and HMR (no effect on production builds).
   allowedDevOrigins: ["127.0.0.1"],
+  // The model registry reads the deployed Transformer bundle from disk at
+  // runtime (lib/server/ml/modelRegistry.ts); ship it with the API routes.
+  outputFileTracingIncludes: {
+    "/api/**": ["./models/account-transformer/**/*.json"],
+  },
   // Opt out of Clerk SDK telemetry on server and client (the provider also sets telemetry={false}).
   env: { NEXT_PUBLIC_CLERK_TELEMETRY_DISABLED: "1" },
   headers: async () => [

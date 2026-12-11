@@ -21,9 +21,9 @@ describe("smoke test", () => {
       type: "Purchase",
       location: "NYC, NY",
       timestamp: "2026-01-01T00:00:00.000Z",
-      riskScore: 50,
-      risk: "Medium",
-      status: "Reviewed",
+      assessment: null,
+      risk: null,
+      status: "Unscored",
     };
 
     expect(sample.transactionId).toBe("TX-1");

@@ -202,11 +202,27 @@ def build_parser() -> argparse.ArgumentParser:
     )
     verify_ensemble.add_argument("--data", type=Path, default=Path("ml/data/raw/creditcard.csv"))
     verify_ensemble.add_argument("--artifacts", type=Path, default=Path("ml/artifacts/ensemble-v1"))
+
+    sparkov = commands.add_parser(
+        "train-sparkov-account-transformer",
+        help="Run the preregistered Sparkov account-history Transformer experiment and export the serving bundle",
+    )
+    sparkov.add_argument("--data-dir", default="ml/data/sparkov")
+    sparkov.add_argument("--output-dir", default="ml/artifacts/sparkov-account-transformer-v1")
+    sparkov.add_argument("--preregistration", default="ml/reports/sparkov-account-transformer-prereg-v1.md")
+    sparkov.add_argument("--config", default="ml/reports/sparkov-account-transformer-config-v1.json")
+    sparkov.add_argument("--bundle-dir", default="models/account-transformer/sparkov-account-transformer-v1")
     return parser
 
 
 def main() -> None:
     args = build_parser().parse_args()
+    if args.command == "train-sparkov-account-transformer":
+        from .sparkov_experiment import main_from_cli
+
+        main_from_cli(args)
+        return
+
     if args.command == "validate-ieee-cis":
         report = validate_ieee_cis(args.transactions, args.identity)
         serialized = json.dumps(report, indent=2) + "\n"

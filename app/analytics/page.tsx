@@ -9,7 +9,8 @@ import EmptyState from "@/components/EmptyState";
 import RiskBadge from "@/components/RiskBadge";
 import { SkeletonRows } from "@/components/LoadingSkeleton";
 import { BarBreakdown, DonutChart, TrendChart } from "@/components/charts";
-import { summarizeTransactions } from "@/lib/transactionMetrics";
+import { modelTrendPoints, summarizeTransactions } from "@/lib/transactionMetrics";
+import { formatScore } from "@/lib/assessmentView";
 import { useStoredTransactions } from "@/lib/useStoredTransactions";
 
 function countBy(values: (string | undefined)[]): { label: string; value: number }[] {
@@ -29,7 +30,7 @@ export default function Page() {
   const highPriority = transactions.filter((t) => t.risk === "High");
 
   const trendPoints = useMemo(
-    () => transactions.map((t) => ({ t: Date.parse(t.timestamp), score: t.riskScore, id: t.transactionId })),
+    () => modelTrendPoints(transactions),
     [transactions],
   );
   const typeBreakdown = useMemo(() => countBy(transactions.map((t) => t.type)), [transactions]);
@@ -40,20 +41,21 @@ export default function Page() {
       <PageHeader
         eyebrow="Investigation"
         title="Analytics"
-        subtitle="Review heuristic decisions for analyses saved in this browser."
+        subtitle="Summaries of stored model decisions. Historical rules decisions are counted separately and never mixed into model averages."
       />
 
       {loadError ? <p role="alert" className="rounded-lg border border-[var(--warning)]/40 bg-[var(--warning-tint)] px-4 py-3 text-sm text-[var(--text)]">{loadError} Analytics are unavailable until the local records can be read.</p> : null}
 
       <p className="ln-enter rounded-lg border-l-2 border-[var(--rose-gold)] bg-[var(--rose-tint)] px-4 py-3 text-sm text-[var(--muted-text)]">
-        These summaries reflect the current rules-based priority score. There are no ground-truth fraud labels here,
-        so this page does not report fraud rates or model performance.
+        These summaries count stored decisions from the account-history Transformer (and any historical rules decisions,
+        labelled as such). There are no ground-truth fraud labels here, so this page does not report fraud rates or model
+        performance; the model&apos;s offline evaluation lives in the ML reports.
       </p>
 
       <div className="grid gap-4 lg:grid-cols-12">
         <Panel
-          title="Priority score trend"
-          subtitle={loadError ? "Saved analyses unavailable" : `${transactions.length} saved analyses · all time`}
+          title="Model score trend"
+          subtitle={loadError ? "Saved analyses unavailable" : `${metrics.modelScored} model-scored of ${transactions.length} · all time`}
           className="ln-enter lg:col-span-8"
         >
           {isLoading ? <SkeletonRows rows={3} /> : <TrendChart points={trendPoints} height={250} />}
@@ -83,9 +85,11 @@ export default function Page() {
           <p className="ln-data text-3xl font-semibold text-[var(--text)]">{loadError ? "—" : metrics.total}</p>
           <p className="mt-2 text-xs text-[var(--muted-text)]">Stored by this browser.</p>
         </Panel>
-        <Panel title="Mean priority score" className="ln-enter">
-          <p className="ln-data text-3xl font-semibold text-[var(--primary)]">{loadError ? "—" : metrics.averagePriorityScore ?? "—"}</p>
-          <p className="mt-2 text-xs text-[var(--muted-text)]">Uncalibrated heuristic score, not probability.</p>
+        <Panel title="Mean model score" className="ln-enter">
+          <p className="ln-data text-3xl font-semibold text-[var(--primary)]">{loadError || metrics.averageModelScore === null ? "—" : metrics.averageModelScore.toFixed(3)}</p>
+          <p className="mt-2 text-xs text-[var(--muted-text)]">
+            {loadError ? "History unavailable." : `Over ${metrics.modelScored} model-scored transactions; ${metrics.unscored} not scored, ${metrics.historicalRulesScored} historical rules.`}
+          </p>
         </Panel>
         <Panel title="High-priority share" className="ln-enter">
           <p className="ln-data text-3xl font-semibold text-[var(--danger)]">
@@ -133,7 +137,7 @@ export default function Page() {
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <RiskBadge risk={t.risk} />
-                    <span className="ln-data text-sm font-medium text-[var(--text)]">{t.riskScore}</span>
+                    <span className="ln-data text-sm font-medium text-[var(--text)]">{formatScore(t.assessment)}</span>
                   </div>
                 </li>
               ))}

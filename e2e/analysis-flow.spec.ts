@@ -1,12 +1,12 @@
 import { test, expect } from "@playwright/test";
 
-// Deterministic input: $10,000 Withdrawal on Mobile scores 40 (amount baseline)
-// + 15 (Withdrawal) + 5 (Mobile) = 60, plus 12 only when the UTC hour is 00-05.
+// A Withdrawal on Mobile is outside the model's input contract (USD Purchase on
+// Web/POS), and with no deployed model nothing can be scored at all. Either
+// way the page must say the model could not score it and show no score: the
+// rules baseline is never used as a fallback.
 const TIMESTAMP = "2026-01-15T12:00";
-const utcHour = new Date(TIMESTAMP).getUTCHours();
-const EXPECTED_SCORE = 60 + (utcHour >= 0 && utcHour < 6 ? 12 : 0);
 
-test("analyzes a transaction and displays the resulting risk assessment", async ({ page }) => {
+test("an ineligible transaction is saved without a score and the page says why", async ({ page }) => {
   let chatRequests = 0;
 
   await page.route("**/api/chat", async (route) => {
@@ -42,10 +42,8 @@ test("analyzes a transaction and displays the resulting risk assessment", async 
 
   await page.getByRole("button", { name: "Analyze Transaction" }).click();
 
-  await expect(page.getByText("Risk: Medium")).toBeVisible();
-  await expect(page.getByText(`Priority score: ${EXPECTED_SCORE}/100`)).toBeVisible();
-  await expect(page.getByText(/Decision:/)).toContainText("Review");
-  await expect(page.getByText("Transaction type is Withdrawal: +15 heuristic points.")).toBeVisible();
-  await expect(page.getByText("Transaction analyzed and saved to History.")).toBeVisible();
+  await expect(page.getByText("Model score unavailable — no risk score was produced.")).toBeVisible();
+  await expect(page.getByText("Transaction saved to this browser's History.")).toBeVisible();
+  await expect(page.getByText(/Priority score|heuristic points/)).toHaveCount(0);
   expect(chatRequests).toBe(0);
 });

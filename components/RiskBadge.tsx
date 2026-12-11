@@ -15,8 +15,15 @@ const DOT_STYLES: Record<RiskLevel, string> = {
   High: "bg-[var(--danger)]",
 };
 
-/** Semantic risk pill. Label text is a pinned test contract — keep Low/Medium/High verbatim. */
-export default function RiskBadge({ risk, className }: { risk: RiskLevel; className?: string }) {
+/** Semantic risk pill. Label text is a pinned test contract — keep Low/Medium/High verbatim. null = not scored. */
+export default function RiskBadge({ risk, className }: { risk: RiskLevel | null; className?: string }) {
+  if (risk === null) {
+    return (
+      <span className={cn("inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-strong)] px-2.5 py-0.5 text-xs font-semibold text-[var(--muted-text)]", className)}>
+        Not scored
+      </span>
+    );
+  }
   return (
     <span
       className={cn(

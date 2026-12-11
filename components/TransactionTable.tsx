@@ -6,7 +6,8 @@ import type { Transaction } from "@/lib/types";
 import RiskBadge from "./RiskBadge";
 import { formatAmount } from "@/lib/currency";
 import { cn } from "@/lib/utils";
-import { RULES_DECISION_HEADING, RULES_DECISION_LABELS } from "@/lib/transactionStatus";
+import { DECISION_HEADING, DECISION_LABELS } from "@/lib/transactionStatus";
+import { formatScore } from "@/lib/assessmentView";
 
 const formatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
@@ -18,14 +19,26 @@ function formatTimestamp(timestamp: string) {
   return formatter.format(new Date(timestamp));
 }
 
-export type TransactionSortKey = "timestamp" | "amount" | "riskScore";
+export type TransactionSortKey = "timestamp" | "amount";
 export type TransactionSort = { key: TransactionSortKey; dir: "asc" | "desc" };
 
 const STATUS_STYLES: Record<Transaction["status"], string> = {
   Cleared: "bg-[var(--success-tint)] text-[var(--success-text)]",
   Reviewed: "bg-[var(--warning-tint)] text-[var(--warning-text)]",
   Flagged: "bg-[var(--danger-tint)] text-[var(--danger-text)]",
+  Unscored: "bg-[var(--surface-strong)] text-[var(--muted-text)]",
 };
+
+/** Model scores (0–1) and historical rules scores (0–100) are on different scales, so the cell names which. */
+function ScoreCell({ t }: { t: Transaction }) {
+  if (!t.assessment) return <span className="text-[var(--muted-text)]">—</span>;
+  return (
+    <span title={t.assessment.assessorLabel}>
+      {formatScore(t.assessment)}
+      <span className="ml-1 text-[10px] uppercase tracking-wide text-[var(--muted-text)]">{t.assessment.assessorKind === "model" ? "model" : "rules (hist.)"}</span>
+    </span>
+  );
+}
 
 function SortHeader({
   label,
@@ -85,9 +98,9 @@ export default function TransactionTable({
               <SortHeader label="Amount" sortKey="amount" sort={sort} onSort={onSort} />
               {!compact && <SortHeader label="Type" />}
               <SortHeader label="Risk" />
-              <SortHeader label="Score" sortKey="riskScore" sort={sort} onSort={onSort} />
+              <SortHeader label="Score" />
               <SortHeader label="Time (UTC)" sortKey="timestamp" sort={sort} onSort={onSort} />
-              {!compact && <SortHeader label={RULES_DECISION_HEADING} />}
+              {!compact && <SortHeader label={DECISION_HEADING} />}
             </tr>
           </thead>
           <tbody>
@@ -122,12 +135,12 @@ export default function TransactionTable({
                 <td className="ln-data px-4 py-3 text-[var(--text)]">{formatAmount(t.amount, t.currency)}</td>
                 {!compact && <td className="px-4 py-3 text-[var(--muted-text)]">{t.type}</td>}
                 <td className="px-4 py-3"><RiskBadge risk={t.risk} /></td>
-                <td className="ln-data px-4 py-3 text-[var(--text)]">{t.riskScore}</td>
+                <td className="ln-data px-4 py-3 text-[var(--text)]"><ScoreCell t={t} /></td>
                 <td className="ln-data px-4 py-3 text-xs text-[var(--muted-text)]">{formatTimestamp(t.timestamp)}</td>
                 {!compact && (
                   <td className="px-4 py-3">
                     <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", STATUS_STYLES[t.status])}>
-                      {RULES_DECISION_LABELS[t.status]}
+                      {DECISION_LABELS[t.status]}
                     </span>
                   </td>
                 )}
@@ -148,12 +161,12 @@ export default function TransactionTable({
               </div>
               <div className="mt-2 flex items-baseline justify-between gap-2">
                 <span className="ln-data text-lg font-semibold text-[var(--text)]">{formatAmount(t.amount, t.currency)}</span>
-                <span className="ln-data text-xs text-[var(--muted-text)]">score {t.riskScore}/100</span>
+                <span className="ln-data text-xs text-[var(--muted-text)]"><ScoreCell t={t} /></span>
               </div>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted-text)]">
                 <span>{t.type}</span>
                 {t.channel ? <span>{t.channel}</span> : null}
-                <span className={cn("rounded-full px-2 py-0.5 font-medium", STATUS_STYLES[t.status])}>{RULES_DECISION_LABELS[t.status]}</span>
+                <span className={cn("rounded-full px-2 py-0.5 font-medium", STATUS_STYLES[t.status])}>{DECISION_LABELS[t.status]}</span>
               </div>
               <p className="ln-data mt-1.5 text-[11px] text-[var(--muted-text)]">{formatTimestamp(t.timestamp)} UTC</p>
             </>

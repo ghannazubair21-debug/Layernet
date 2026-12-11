@@ -1,3 +1,4 @@
+import { legacyLocalAssessment } from "@/lib/assessmentView";
 import { describe, expect, it } from "vitest";
 import {
   AuditEventSchema,
@@ -56,14 +57,33 @@ function assessment(overrides: Record<string, unknown> = {}) {
     limitations: ["Not a fraud probability."],
     assessedAt: T0,
     recordedAt: T1,
-    legacyImport: false,
+    // A rules assessment is accepted only as a historical import.
+    legacyImport: true,
+    explanation: null,
     ...overrides,
   };
 }
 
+const EXPLANATION = {
+  method: "exact-shapley-feature-groups+history-occlusion.v1",
+  space: "log-odds",
+  fullLogit: -2,
+  referenceLogit: -2.5,
+  referenceProbability: 0.076,
+  contributions: [{ player: "amount", label: "Amount", shapley: 0.5 }],
+  efficiencyGap: 0,
+  history: [],
+  historyAvailable: 0,
+  historyUsed: 0,
+  historyExcluded: [],
+  decisionRationale: "Score below the review threshold.",
+};
+
 function modelAssessment(overrides: Record<string, unknown> = {}) {
   return assessment({
-    assessor: { kind: "model", family: "xgboost", modelVersion: "xgboost-v1", artifactSha256: HASH },
+    assessor: { kind: "model", family: "temporal-transformer", modelVersion: "account-transformer-v1", artifactSha256: HASH },
+    legacyImport: false,
+    explanation: EXPLANATION,
     score: 0.12,
     scoreScale: { min: 0, max: 1 },
     scoreSemantics: "uncalibrated-model-score",
@@ -121,6 +141,12 @@ describe("RiskAssessment", () => {
     expect(RiskAssessmentSchema.safeParse(modelAssessment()).success).toBe(true);
   });
 
+  it("refuses new rules assessments and model assessments without a model explanation", () => {
+    expect(RiskAssessmentSchema.safeParse(assessment({ legacyImport: false })).success).toBe(false);
+    expect(RiskAssessmentSchema.safeParse(modelAssessment({ explanation: null })).success).toBe(false);
+    expect(RiskAssessmentSchema.safeParse(assessment({ explanation: EXPLANATION })).success).toBe(false);
+  });
+
   it("never lets the rules baseline claim to be a model score or probability", () => {
     for (const scoreSemantics of ["uncalibrated-model-score", "calibrated-probability"]) {
       expect(RiskAssessmentSchema.safeParse(assessment({ scoreSemantics })).success).toBe(false);
@@ -148,8 +174,8 @@ describe("RiskAssessment", () => {
   });
 
   it("requires timing and an input hash unless the record is a legacy import", () => {
-    expect(RiskAssessmentSchema.safeParse(assessment({ assessedAt: null })).success).toBe(false);
-    expect(RiskAssessmentSchema.safeParse(assessment({ inputSha256: null })).success).toBe(false);
+    expect(RiskAssessmentSchema.safeParse(modelAssessment({ assessedAt: null })).success).toBe(false);
+    expect(RiskAssessmentSchema.safeParse(modelAssessment({ inputSha256: null })).success).toBe(false);
     expect(RiskAssessmentSchema.safeParse(assessment({ assessedAt: null, inputSha256: null, legacyImport: true })).success).toBe(true);
     expect(RiskAssessmentSchema.safeParse(assessment({ assessedAt: T1, recordedAt: T0 })).success).toBe(false);
   });
@@ -247,7 +273,7 @@ describe("mapLegacyLocalRecord", () => {
     type: "Purchase",
     location: "Lahore, Pakistan",
     channel: "Web",
-    riskScore: 43,
+    assessment: legacyLocalAssessment(43, "Review"),
     risk: "Medium",
     status: "Reviewed",
   };
@@ -273,12 +299,17 @@ describe("mapLegacyLocalRecord", () => {
     });
   });
 
-  it("maps the rules-derived status to a decision, never to a human review", () => {
-    const decisions = (["Cleared", "Reviewed", "Flagged"] as const).map((status) => {
-      const result = mapLegacyLocalRecord({ ...local, status }, context);
-      return result.ok ? result.assessment.decision : null;
+  it("carries the historical rules decision, never a human review", () => {
+    const decisions = (["Clear", "Review", "Block"] as const).map((decision) => {
+      const result = mapLegacyLocalRecord({ ...local, assessment: legacyLocalAssessment(43, decision) }, context);
+      return result.ok ? result.assessment?.decision : null;
     });
     expect(decisions).toEqual(["Clear", "Review", "Block"]);
+  });
+
+  it("imports an unscored record as a fact with no assessment, never inventing a score", () => {
+    const result = mapLegacyLocalRecord({ ...local, assessment: null, risk: null, status: "Unscored" }, context);
+    expect(result).toMatchObject({ ok: true, assessment: null });
   });
 
   it("passes a recorded currency through and never assumes one for legacy records", () => {
@@ -289,7 +320,7 @@ describe("mapLegacyLocalRecord", () => {
   });
 
   it("reports records that violate the contract instead of importing them", () => {
-    const result = mapLegacyLocalRecord({ ...local, riskScore: 140 }, context);
+    const result = mapLegacyLocalRecord({ ...local, assessment: legacyLocalAssessment(140, "Review") }, context);
     expect(result).toMatchObject({ ok: false, sourceTransactionId: "TX-LEGACY-1" });
   });
 });

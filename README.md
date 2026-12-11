@@ -1,22 +1,25 @@
 # LayerNet
 
-LayerNet is a Next.js research prototype for transaction analysis and fraud investigation. It currently supports a transparent heuristic priority score, evidence contributions, optional account-scoped behavioral context from earlier browser-saved transactions, and analysis history.
+LayerNet is a Next.js research prototype for transaction analysis and fraud investigation. New transactions are scored only by a trained account-history Transformer; the stored score, model version and the model's own explanation are shown in Analysis, History, Dashboard, Analytics and Cases.
 
 ## Current capabilities and limits
 
-- The active scoring method is `LayerNet rules baseline v1.1`. Its uncalibrated 0–100 priority score uses amount, selected transaction types, selected channels, and UTC hour. It is not a fraud probability or trained-model prediction. The score maps to a decision (Clear < 60, Review 60–84, Block ≥ 85), and the risk level follows the decision (Low / Medium / High). v1.1 differs from v1 only in that mapping: v1 used separate risk bands (Medium ≥ 40, High ≥ 80), so a transaction could be "Medium" risk with a "Clear" decision. Records saved under v1 keep their original labels.
-- Behavioral features are calculated only when an account ID and earlier saved records are available. Those features do not currently affect the score.
-- Transaction history and analytics are read from this browser's local storage. They are not a durable shared database.
-- No trained XGBoost, Random Forest, Isolation Forest, or Transformer inference adapter is connected to the application.
-- Dashboard summaries describe heuristic decisions only. They are not ground-truth fraud rates or model evaluation metrics.
-- The current ULB pipeline is a separate traditional benchmark and cannot support account-level personalization. Dataset decisions and remaining gates are in [DATASET_STRATEGY.md](./DATASET_STRATEGY.md).
+- **Scoring engine:** `layernet-account-transformer.v1`, a small Transformer over the current transaction and up to 32 strictly earlier transactions of the same account (input contract `layernet.account-sequence.v1`). Inference runs on the server in TypeScript (CPU, float64) from a hash-verified serving bundle; see [`docs/ml/MODEL_SERVING_CONTRACT_v2.md`](./docs/ml/MODEL_SERVING_CONTRACT_v2.md).
+- **Training data:** the synthetic Sparkov simulated card dataset, preregistered in [`ml/reports/sparkov-account-transformer-prereg-v1.md`](./ml/reports/sparkov-account-transformer-prereg-v1.md). The deployed model is `sparkov-account-transformer-v1+seed42` (results: [`ml/reports/sparkov-account-transformer-v1.md`](./ml/reports/sparkov-account-transformer-v1.md)). On the synthetic Sparkov test period the Transformer reached AP 0.841 ± 0.025 over three seeds; XGBoost on history aggregates reached 0.826 ± 0.002, and no difference between them is established. Removing account history drops the Transformer to AP 0.463. These are results on synthetic data only. If the model file is missing or fails its integrity checks, every new transaction is recorded with "model unavailable" and no score.
+- **Scope of the model:** USD Purchase transactions on Web, POS or an unprovided channel, with an account reference. Anything else is recorded but not scored, with the reasons shown. There is no rules fallback.
+- **Scores:** a 0–1 Platt-scaled model score (`uncalibrated-model-score` for product traffic: it was calibrated on synthetic validation data only). Decisions come from thresholds selected on validation data. It is not a fraud probability.
+- **Explanations:** exact Shapley values over five input groups (amount, time of day, day of week, channel, account history) in log-odds, plus leave-one-out occlusion of each earlier transaction. Attention weights are not used as explanations.
+- **Historical records:** scores recorded earlier by the retired rules baseline (v1/v1.1, 0–100 heuristic) stay as they were, labelled as historical, and are never averaged or charted with model scores. The database refuses new rules assessments (migration 0005).
+- **Assistant:** the Gemini case assistant sees only the stored result and explanation of records the analyst shares; it never produces a score.
+- Dashboard and analytics summaries count stored decisions; they are not fraud rates or model evaluation metrics.
 
 ## Project structure
 
 - `app/`, `components/` — Next.js UI and routes.
-- `lib/` — transaction domain types, browser repository/service, feature engineering, behavioral baselines, heuristic scoring, and summaries.
-- `ml/` — isolated Python data-validation and ULB/XGBoost benchmark pipeline. It does not bundle data or report results until run on a verified local dataset.
-- `tests/` — Node tests for feature engineering, temporal safeguards, repository behavior, and heuristic summary calculations.
+- `lib/` — domain contracts, records client, summaries; `lib/ml/` the TypeScript model runtime (sequence encoding, forward pass, Shapley/occlusion explanations, eligibility); `lib/server/ml/` the model registry and assessment builder.
+- `models/account-transformer/` — deployed serving bundles and the `active.json` pointer that pins the deployed bundle's SHA-256.
+- `ml/` — Python research pipeline: data intake, training, evaluation and serving-bundle export. It does not bundle data or report results until run on a verified local dataset.
+- Tests: Vitest unit, component and database tests (`npm test`), Playwright e2e (`e2e/`), Python unittest (`ml/tests`).
 
 ## Development
 

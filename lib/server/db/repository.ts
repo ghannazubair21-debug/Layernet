@@ -22,6 +22,7 @@ import {
   type AuditEvent,
   type Membership,
   type RiskAssessment,
+  type RiskAssessmentInput,
   type Role,
   type TransactionFact,
   type User,
@@ -324,24 +325,25 @@ function toRiskAssessment(row: Row): RiskAssessment {
     assessedAt: isoOrNull(row.assessed_at),
     recordedAt: iso(row.recorded_at),
     legacyImport: row.legacy_import,
+    explanation: row.explanation === null || row.explanation === undefined ? null : json(row.explanation),
   });
 }
 
 /** Appends one assessment. Re-scoring a transaction is always a new row; earlier rows stay. */
-export async function appendRiskAssessment(db: Database, input: RiskAssessment): Promise<RiskAssessment> {
+export async function appendRiskAssessment(db: Database, input: RiskAssessmentInput): Promise<RiskAssessment> {
   const a = RiskAssessmentSchema.parse(input);
   const { rows } = await db.query(
     `INSERT INTO risk_assessments (
        id, workspace_id, transaction_id, assessor_kind, assessor, mode, feature_schema_version,
        input_sha256, score, score_min, score_max, score_semantics, calibration_ref, threshold,
-       decision, factors, limitations, assessed_at, recorded_at, legacy_import)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+       decision, factors, limitations, assessed_at, recorded_at, legacy_import, explanation)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
      RETURNING *`,
     [
       a.id, a.workspaceId, a.transactionId, a.assessor.kind, JSON.stringify(a.assessor), a.mode,
       a.featureSchemaVersion, a.inputSha256, a.score, a.scoreScale.min, a.scoreScale.max, a.scoreSemantics,
       a.calibrationRef, a.threshold, a.decision, JSON.stringify(a.factors), JSON.stringify(a.limitations),
-      a.assessedAt, a.recordedAt, a.legacyImport,
+      a.assessedAt, a.recordedAt, a.legacyImport, a.explanation === null ? null : JSON.stringify(a.explanation),
     ],
   );
   return toRiskAssessment(rows[0]);

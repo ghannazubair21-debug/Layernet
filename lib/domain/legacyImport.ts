@@ -9,6 +9,10 @@
  * to null (never assumed PKR or USD). A recorded ISO code is passed through. The local `status` was derived from the rules
  * decision (it never meant a human reviewed anything), so it maps to an
  * assessment decision and never to a case or disposition.
+ *
+ * Only a historical rules score is carried over (as a legacy assessment). A
+ * model score computed in the browser-local dev mode is never trusted: the
+ * server re-scores imported facts with the deployed model instead.
  */
 import { isCurrencyCode } from "../currency";
 import type { Transaction } from "../types";
@@ -28,12 +32,6 @@ export const LEGACY_RULES_ASSESSOR = {
 const LEGACY_LIMITATION =
   "Imported from browser-local history: the original scoring version, scoring time, and inputs were not recorded.";
 
-const STATUS_TO_DECISION = {
-  Cleared: "Clear",
-  Reviewed: "Review",
-  Flagged: "Block",
-} as const;
-
 export type LegacyImportContext = {
   workspaceId: string;
   importedBy: string;
@@ -44,7 +42,7 @@ export type LegacyImportContext = {
 };
 
 export type LegacyImportResult =
-  | { ok: true; fact: TransactionFact; assessment: RiskAssessment }
+  | { ok: true; fact: TransactionFact; assessment: RiskAssessment | null }
   | { ok: false; sourceTransactionId: string; error: string };
 
 export function mapLegacyLocalRecord(record: Transaction, context: LegacyImportContext): LegacyImportResult {
@@ -69,6 +67,9 @@ export function mapLegacyLocalRecord(record: Transaction, context: LegacyImportC
     return { ok: false, sourceTransactionId: record.transactionId, error: fact.error.issues[0]?.message ?? "Invalid transaction." };
   }
 
+  const legacy = record.assessment?.assessorKind === "rules" ? record.assessment : null;
+  if (legacy === null) return { ok: true, fact: fact.data, assessment: null };
+
   const assessment = RiskAssessmentSchema.safeParse({
     id: context.newId(),
     workspaceId: context.workspaceId,
@@ -77,12 +78,12 @@ export function mapLegacyLocalRecord(record: Transaction, context: LegacyImportC
     mode: "primary",
     featureSchemaVersion: "unrecorded-legacy",
     inputSha256: null,
-    score: record.riskScore,
+    score: legacy.score,
     scoreScale: { min: 0, max: 100 },
     scoreSemantics: "uncalibrated-heuristic",
     calibrationRef: null,
     threshold: null,
-    decision: STATUS_TO_DECISION[record.status],
+    decision: legacy.decision,
     factors: [],
     limitations: [LEGACY_LIMITATION],
     assessedAt: null,

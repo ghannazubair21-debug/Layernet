@@ -4,6 +4,8 @@
 
 **Update 2026-12-03:** the owner selected DR-01 (option a) and DR-02 (export only), selected R3 for D5 with a provisional planning teardown date of 31 July 2027 (manual, subject to final evaluation and explicit reconfirmation) and a 30-day invitation prune period, and approved the Milestone B design choices A2–A12 as recommended. DR-11 added. Details: `docs/MILESTONE_B_PLAN_v1.md`.
 
+**Update 2026-12-09 (conveyed by the handover session; recorded on branch `feat/transformer-primary`, not merged):** the owner chose to make a trained account-history Transformer the primary and only engine for new assessments (affects DR-04: exported weights evaluated in a Node route, but **primary rather than shadow**; DR-06: history is now a model input). For data, the owner chose the Sparkov simulated card dataset and will download it (relates to DR-03; the Handbook simulator / BankSim options were not taken). DR-10 (thesis framing) is now inconsistent with this branch and still needs an owner decision. Details: `docs/ml/MODEL_SERVING_CONTRACT_v2.md`.
+
 Data-contract decisions D1–D10 stay in `docs/architecture/DATA_CONTRACT_v1.md`. Research decisions D-001 to D-007 and RD-xx stay in `ml/research/`.
 
 | ID | Decision | Options | Recommendation | Effect of deferring | Status |

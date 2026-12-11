@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/lib/server/db/database";
 import { createWorkspace, listAssessments, upsertUserByIdentity } from "@/lib/server/db/repository";
 import { createMigratedTestDatabase } from "@/lib/server/db/__tests__/testDatabase";
+import { loadTestModel } from "@/lib/server/ml/__tests__/testModel";
 import { pseudonymize } from "../ingest";
 import { ImportRequestError, MAX_IMPORT_RECORDS, importLegacyRecords } from "../legacyImport";
 
@@ -43,6 +44,26 @@ const facts = async (sourceId: string) =>
   (await db.query("SELECT * FROM transaction_facts WHERE workspace_id = $1 AND source_transaction_id = $2", [context.workspaceId, sourceId])).rows;
 
 describe("importLegacyRecords", () => {
+  it("keeps the legacy rules score and appends a newer model assessment for eligible records", async () => {
+    const account = `ACC-${randomUUID()}`;
+    const older = local({ currency: "USD", type: "Purchase", channel: "Web", accountId: account, timestamp: "2026-11-18T09:00:00.000Z" });
+    const newer = local({ currency: "USD", type: "Purchase", channel: "POS", accountId: account, timestamp: "2026-11-19T09:00:00.000Z" });
+    const ineligible = local({ currency: "PKR", accountId: account });
+    const outcome = await importLegacyRecords(db, context, [newer, ineligible, older], { pseudonymKey: KEY, now: NOW, model: loadTestModel() });
+    expect(outcome).toMatchObject({ imported: 3, modelScored: 2 });
+    expect(outcome.modelUnavailable).toHaveLength(1);
+    expect(outcome.modelUnavailable[0].reason).toMatch(/PKR is not converted/);
+
+    const [fact] = await facts(newer.transactionId);
+    const assessments = await listAssessments(db, context.workspaceId, String(fact.id));
+    expect(assessments.map((a) => a.assessor.kind)).toEqual(["model", "rules"]);
+    expect(assessments[1]).toMatchObject({ score: 64, legacyImport: true, explanation: null });
+    expect(assessments[0]).toMatchObject({ legacyImport: false, mode: "primary", scoreScale: { min: 0, max: 1 } });
+    // The newer record was scored with the older one as history, regardless of request order.
+    expect(assessments[0].explanation?.history.map((h) => h.sourceTransactionId)).toEqual([older.transactionId]);
+    expect(Date.parse(assessments[0].recordedAt)).toBeGreaterThan(Date.parse(assessments[1].recordedAt));
+  });
+
   it("imports with honest legacy provenance, null currency when unknown, and one audit event", async () => {
     const a = local();
     const b = local({ currency: "USD", status: "Flagged", riskScore: 91, risk: "High" });

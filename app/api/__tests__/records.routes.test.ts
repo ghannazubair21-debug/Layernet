@@ -6,7 +6,7 @@
  */
 import { randomUUID } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Permission, Role } from "@/lib/domain/contracts";
 import type { Database } from "@/lib/server/db/database";
 
@@ -14,9 +14,21 @@ const state = vi.hoisted(() => ({
   db: null as unknown as Database,
   subject: "",
   workspace: null as string | null,
+  /** false = the server has no deployed model. */
+  modelDeployed: true,
 }));
 
 vi.mock("server-only", () => ({}));
+// The UNTRAINED test-fixture bundle stands in for a deployed model (same integrity checks).
+vi.mock("@/lib/server/ml/modelRegistry", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/server/ml/modelRegistry")>();
+  const { deployedTestModel } = await import("@/lib/server/ml/__tests__/deployedTestModel");
+  const model = deployedTestModel(actual.verifyBundle);
+  return {
+    ...actual,
+    loadActiveModel: async () => (state.modelDeployed ? { ok: true as const, model } : { ok: false as const, reason: "No trained model is deployed on this server." }),
+  };
+});
 vi.mock("@/lib/server/db/neon", () => ({ getDatabase: () => state.db }));
 vi.mock("@/lib/server/auth/requestAccess", async () => {
   const { resolveAccess, requirePermission, AccessError } = await import("@/lib/server/auth/access");
@@ -59,10 +71,16 @@ afterAll(async () => {
   await pg.close();
 });
 beforeEach(() => {
+  state.modelDeployed = true;
+  // Test-only key so account references are stored (pseudonymized) and the model can use history.
+  vi.stubEnv("LAYERNET_PSEUDONYM_KEY", "test-only-pseudonym-key-0123456789abcdef");
   state.subject = `user-${randomUUID()}`;
   state.workspace = null;
   vi.spyOn(console, "error").mockImplementation(() => undefined);
+});afterEach(() => {
+  vi.unstubAllEnvs();
 });
+
 
 const ORIGIN = "http://localhost:3000";
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
@@ -79,15 +97,16 @@ const tx = (overrides: Record<string, unknown> = {}) => ({
   eventTime: "2026-11-28T02:00:00Z",
   amount: 950.25,
   currency: "USD",
-  type: "Withdrawal",
+  type: "Purchase",
   channel: "Web",
+  accountRef: "ACC-ROUTES-1",
   ...overrides,
 });
 
 async function createTransaction(body = tx()) {
   const response = await transactions.POST(post("/api/transactions", body));
   expect(response.status).toBe(201);
-  return (await response.json()) as { fact: { id: string }; assessment: { score: number } };
+  return (await response.json()) as { fact: { id: string }; assessment: { score: number; assessor: { kind: string; modelVersion?: string } } | null; model: { status: string } };
 }
 
 /** Puts the current user into `owner`'s workspace with a given role. */
@@ -104,7 +123,10 @@ describe("transactions API", () => {
     const created = await createTransaction();
     const list = await (await transactions.GET(get("/api/transactions"))).json();
     expect(list.items).toHaveLength(1);
-    expect(list.items[0].latestPrimaryAssessment.score).toBe(created.assessment.score);
+    expect(created.model).toMatchObject({ status: "scored" });
+    expect(created.assessment?.assessor).toMatchObject({ kind: "model", modelVersion: "test-fixture-untrained-v1" });
+    expect(list.items[0].latestPrimaryAssessment.score).toBe(created.assessment?.score);
+    expect(list.items[0].latestPrimaryAssessment.explanation.contributions.length).toBeGreaterThan(0);
 
     const one = await transactionById.GET(get(`/api/transactions/${created.fact.id}`), ctx(created.fact.id));
     expect(one.status).toBe(200);
@@ -144,11 +166,30 @@ describe("transactions API", () => {
     expect((await (await transactions.GET(get("/api/transactions"))).json()).items).toEqual([]);
   });
 
-  it("returns the server-side explanation with the stored record", async () => {
-    const response = await transactions.POST(post("/api/transactions", tx()));
+  it("scores later transactions against the account's earlier ones and stores the history evidence", async () => {
+    await createTransaction(tx({ eventTime: "2026-11-28T01:00:00Z", amount: 12 }));
+    const second = await transactions.POST(post("/api/transactions", tx({ eventTime: "2026-11-28T02:00:00Z" })));
+    const body = await second.json();
+    expect(body.assessment.explanation).toMatchObject({ historyAvailable: 1, historyUsed: 1 });
+    expect(body.assessment.explanation.history).toHaveLength(1);
+  });
+
+  it("records an ineligible transaction without a score and says why", async () => {
+    const response = await transactions.POST(post("/api/transactions", tx({ currency: "PKR" })));
+    expect(response.status).toBe(201);
     const body = await response.json();
-    expect(body.analysis.riskScore).toBe(body.assessment.score);
-    expect(body.analysis.behavioralBaseline.historicalTransactionCount).toBe(0);
+    expect(body.assessment).toBeNull();
+    expect(body.model.status).toBe("unavailable");
+    expect(body.model.reasons.join(" ")).toContain("USD");
+    const list = await (await transactions.GET(get("/api/transactions"))).json();
+    expect(list.items[0]).toMatchObject({ latestPrimaryAssessment: null, modelStatus: { status: "unavailable" } });
+  });
+
+  it("never falls back to rules when no model is deployed", async () => {
+    state.modelDeployed = false;
+    const body = await (await transactions.POST(post("/api/transactions", tx()))).json();
+    expect(body.assessment).toBeNull();
+    expect(body.model).toMatchObject({ status: "unavailable", reasons: ["No trained model is deployed on this server."] });
   });
 
   it("lets a viewer read but not record", async () => {

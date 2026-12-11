@@ -1,15 +1,17 @@
 import type { Transaction } from "./types";
 
 /**
- * Display labels for the stored local `status` value. That value is derived
- * from the rules decision at analysis time (Clear / Review / Block); no person
- * has reviewed anything. The stored strings stay unchanged for compatibility
- * with existing browser history; only what the UI says changes.
+ * Display labels for a transaction's stored decision. New decisions come from
+ * the account-history Transformer's validation-selected thresholds; older
+ * records may carry a historical rules decision. No person has reviewed
+ * anything because of these labels. "Unscored" means the model could not
+ * score the transaction (the reasons are shown with it).
  */
-export const RULES_DECISION_LABELS: Record<Transaction["status"], string> = {
+export const DECISION_LABELS: Record<Transaction["status"], string> = {
   Cleared: "Clear",
   Reviewed: "Needs review",
   Flagged: "Flagged",
+  Unscored: "Not scored",
 };
 
-export const RULES_DECISION_HEADING = "Rules decision";
+export const DECISION_HEADING = "Decision";

@@ -200,3 +200,13 @@ The UI still uses browser-local history. Wiring it to these APIs, and the legacy
 - **Cases UI:** the APIs exist, but there is no screen yet.
 - **Workspace switching:** requests use the default (oldest) workspace; there is no switcher yet.
 - **List limit:** History and the analytics read at most the latest 500 records; there is no pagination yet.
+
+## Update — 2026-12-09 (model assessments, migration 0005)
+
+**Migration 0005 (`db/migrations/0005_model_assessments.sql`) is NOT yet applied to Neon**; applying it is an owner step after review.
+
+- Adds nullable `risk_assessments.explanation jsonb` (the model's stored explanation; see `docs/ml/MODEL_SERVING_CONTRACT_v2.md`).
+- `risk_assessments_model_explained` (NOT VALID): a model assessment must have an explanation.
+- `risk_assessments_no_new_rules` (NOT VALID): a rules assessment is accepted only with `legacy_import = true`. The rules baseline no longer produces assessments.
+- Both constraints are `NOT VALID`, so existing rows (historical rules scores) are not re-checked and stay untouched; new rows are checked.
+- A transaction the model cannot score is stored as a fact with no assessment; the API reports `modelStatus: {status: "unavailable", reasons}` for it.

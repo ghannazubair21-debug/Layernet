@@ -152,7 +152,11 @@ export function DonutChart({
 
 export type TrendPoint = { t: number; score: number; id: string };
 
-export function TrendChart({ points, height = 230 }: { points: TrendPoint[]; height?: number }) {
+/** Score axis description. The default is the model score (0–1, uncalibrated). */
+export type TrendScale = { max: number; label: string; name: string; digits: number };
+export const MODEL_SCORE_SCALE: TrendScale = { max: 1, label: "Y: account-history Transformer score (0–1, uncalibrated)", name: "Model score", digits: 3 };
+
+export function TrendChart({ points, height = 230, scale = MODEL_SCORE_SCALE }: { points: TrendPoint[]; height?: number; scale?: TrendScale }) {
   const { ref, width } = useElementWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const tableId = useId();
@@ -173,7 +177,8 @@ export function TrendChart({ points, height = 230 }: { points: TrendPoint[]; hei
     tMax += 1_800_000;
   }
   const x = (t: number) => margin.left + ((t - tMin) / (tMax - tMin)) * innerW;
-  const y = (score: number) => margin.top + (1 - Math.max(0, Math.min(100, score)) / 100) * innerH;
+  const y = (score: number) => margin.top + (1 - Math.max(0, Math.min(scale.max, score)) / scale.max) * innerH;
+  const show = (score: number) => score.toFixed(scale.digits);
 
   const linePath = sorted.map((p, i) => `${i === 0 ? "M" : "L"}${x(p.t).toFixed(1)},${y(p.score).toFixed(1)}`).join(" ");
   const areaPath = `${linePath} L${x(sorted[sorted.length - 1].t).toFixed(1)},${(margin.top + innerH).toFixed(1)} L${x(sorted[0].t).toFixed(1)},${(margin.top + innerH).toFixed(1)} Z`;
@@ -224,16 +229,16 @@ export function TrendChart({ points, height = 230 }: { points: TrendPoint[]; hei
       className="relative w-full rounded-md"
       tabIndex={0}
       role="group"
-      aria-label="Priority score trend. Use left and right arrow keys to inspect each saved analysis."
+      aria-label={`${scale.name} trend. Use left and right arrow keys to inspect each scored transaction.`}
       onKeyDown={handleKey}
       onBlur={() => setHover(null)}
     >
       <p className="sr-only" aria-live="polite">
-        {hovered ? `${hovered.id}: score ${hovered.score} of 100 at ${timeFormatter.format(new Date(hovered.t))} UTC` : ""}
+        {hovered ? `${hovered.id}: score ${show(hovered.score)} of ${scale.max} at ${timeFormatter.format(new Date(hovered.t))} UTC` : ""}
       </p>
       {width > 0 && (
-        <svg width={width} height={height} role="img" aria-label="Priority score over time" aria-describedby={tableId}>
-          {[0, 25, 50, 75, 100].map((tick) => (
+        <svg width={width} height={height} role="img" aria-label={`${scale.name} over time`} aria-describedby={tableId}>
+          {[0, 0.25, 0.5, 0.75, 1].map((fraction) => fraction * scale.max).map((tick) => (
             <g key={tick}>
               <line
                 x1={margin.left}
@@ -244,7 +249,7 @@ export function TrendChart({ points, height = 230 }: { points: TrendPoint[]; hei
                 strokeDasharray={tick === 0 ? undefined : "3 4"}
               />
               <text x={margin.left - 7} y={y(tick) + 3.5} textAnchor="end" fontSize="10" fill="var(--muted-text)" className="ln-data">
-                {tick}
+                {Number(tick.toFixed(2))}
               </text>
             </g>
           ))}
@@ -312,22 +317,22 @@ export function TrendChart({ points, height = 230 }: { points: TrendPoint[]; hei
           }}
         >
           <p className="font-medium text-[var(--text)]">{hovered.id}</p>
-          <p className="ln-data mt-0.5 text-[var(--primary)]">score {hovered.score}/100</p>
+          <p className="ln-data mt-0.5 text-[var(--primary)]">score {show(hovered.score)}</p>
           <p className="mt-0.5 text-[var(--muted-text)]">{timeFormatter.format(new Date(hovered.t))} UTC</p>
         </div>
       )}
       <p className="mt-1 flex flex-wrap justify-between gap-x-4 gap-y-0.5 text-[11px] text-[var(--muted-text)]">
-        <span>Y: heuristic priority score (0–100, uncalibrated)</span>
+        <span>{scale.label}</span>
         <span>X: analysis timestamp (UTC)</span>
       </p>
       <table id={tableId} className="sr-only">
-        <caption>Priority score over time</caption>
+        <caption>{scale.name} over time</caption>
         <thead>
           <tr><th>Transaction</th><th>Time (UTC)</th><th>Score</th></tr>
         </thead>
         <tbody>
           {sorted.map((p, i) => (
-            <tr key={`${p.id}-${i}`}><td>{p.id}</td><td>{timeFormatter.format(new Date(p.t))}</td><td>{p.score}</td></tr>
+            <tr key={`${p.id}-${i}`}><td>{p.id}</td><td>{timeFormatter.format(new Date(p.t))}</td><td>{show(p.score)}</td></tr>
           ))}
         </tbody>
       </table>
