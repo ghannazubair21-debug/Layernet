@@ -141,7 +141,7 @@ export default function BenchmarkPage() {
         <p className="mt-1.5 text-sm text-[var(--muted-text)]">
           Models were trained and evaluated on the public ULB/Worldline credit-card dataset. Uploads must contain the
           published columns (Time, Amount, V1–V28; optional Class). Scores are uncalibrated ranking scores, not
-          calibrated fraud probabilities. Use the Analysis page for the rules-based baseline on ordinary transactions.
+          calibrated fraud probabilities. To score an ordinary transaction, use the Analysis page, where the account-history Transformer scores it.
         </p>
       </div>
 
