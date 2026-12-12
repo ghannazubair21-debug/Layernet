@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1000" viewBox="0 0 1400 1000" font-family="Arial, Helvetica, sans-serif">
+<rect width="1400" height="1000" fill="#fff"/>
+<defs>
+<marker id="tri" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+<marker id="tris" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#333"/></marker>
+<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M0,0 L11,6 L0,12" fill="none" stroke="#333" stroke-width="1.6"/></marker>
+<marker id="hollow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="16" markerHeight="16" orient="auto"><path d="M0,0 L13,7 L0,14 z" fill="#fff" stroke="#333" stroke-width="1.4"/></marker>
+<marker id="diamond" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="16" markerHeight="10" orient="auto"><path d="M0,5 L8,0 L16,5 L8,10 z" fill="#fff" stroke="#333" stroke-width="1.4"/></marker>
+</defs>
+<polygon points="30,50 44,36 424,36 410,50" fill="#eee" stroke="#777" stroke-width="1.5"/>
+<polygon points="410,50 424,36 424,336 410,350" fill="#e2e2e2" stroke="#777" stroke-width="1.5"/>
+<rect x="30" y="50" width="380" height="300" fill="#fafafa" stroke="#777" stroke-width="1.5"/>
+<text x="220.0" y="74.0" text-anchor="middle" font-size="17" fill="#1f1f1f">«device»</text>
+<text x="220.0" y="96.0" text-anchor="middle" font-size="18" fill="#1f1f1f" font-weight="bold">Analyst's computer</text>
+<polygon points="55,120 69,106 389,106 375,120" fill="#eee" stroke="#777" stroke-width="1.5"/>
+<polygon points="375,120 389,106 389,316 375,330" fill="#e2e2e2" stroke="#777" stroke-width="1.5"/>
+<rect x="55" y="120" width="320" height="210" fill="#fff" stroke="#777" stroke-width="1.5"/>
+<text x="215.0" y="144.0" text-anchor="middle" font-size="17" fill="#1f1f1f">«execution environment»</text>
+<text x="215.0" y="166.0" text-anchor="middle" font-size="18" fill="#1f1f1f" font-weight="bold">Web browser</text>
+<rect x="80" y="190" width="270" height="60" rx="0" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="215.0" y="214.9" text-anchor="middle" font-size="17" fill="#1f1f1f">«artifact»</text>
+<text x="215.0" y="237.0" text-anchor="middle" font-size="17" fill="#1f1f1f">LayerNet client bundle</text>
+<rect x="80" y="260" width="270" height="60" rx="0" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="215.0" y="284.9" text-anchor="middle" font-size="17" fill="#1f1f1f">«artifact»</text>
+<text x="215.0" y="307.0" text-anchor="middle" font-size="17" fill="#1f1f1f">localStorage: theme only</text>
+<polygon points="520,50 534,36 934,36 920,50" fill="#eee" stroke="#777" stroke-width="1.5"/>
+<polygon points="920,50 934,36 934,476 920,490" fill="#e2e2e2" stroke="#777" stroke-width="1.5"/>
+<rect x="520" y="50" width="400" height="440" fill="#fafafa" stroke="#777" stroke-width="1.5"/>
+<text x="720.0" y="74.0" text-anchor="middle" font-size="17" fill="#1f1f1f">«cloud»</text>
+<text x="720.0" y="96.0" text-anchor="middle" font-size="18" fill="#1f1f1f" font-weight="bold">Vercel</text>
+<polygon points="545,120 559,106 904,106 890,120" fill="#eee" stroke="#777" stroke-width="1.5"/>
+<polygon points="890,120 904,106 904,456 890,470" fill="#e2e2e2" stroke="#777" stroke-width="1.5"/>
+<rect x="545" y="120" width="345" height="350" fill="#fff" stroke="#777" stroke-width="1.5"/>
+<text x="717.5" y="144.0" text-anchor="middle" font-size="17" fill="#1f1f1f">«execution environment»</text>
+<text x="717.5" y="166.0" text-anchor="middle" font-size="18" fill="#1f1f1f" font-weight="bold">Node.js functions (Fluid)</text>
+<rect x="570" y="190" width="300" height="60" rx="0" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="720.0" y="214.9" text-anchor="middle" font-size="17" fill="#1f1f1f">«artifact»</text>
+<text x="720.0" y="237.0" text-anchor="middle" font-size="17" fill="#1f1f1f">Next.js app + proxy.ts</text>
+<rect x="570" y="260" width="300" height="60" rx="0" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="720.0" y="284.9" text-anchor="middle" font-size="17" fill="#1f1f1f">«artifact»</text>
+<text x="720.0" y="307.0" text-anchor="middle" font-size="17" fill="#1f1f1f">12 API route files</text>
+<rect x="570" y="330" width="300" height="60" rx="0" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="720.0" y="354.9" text-anchor="middle" font-size="17" fill="#1f1f1f">«artifact»</text>
+<text x="720.0" y="377.0" text-anchor="middle" font-size="17" fill="#1f1f1f">Transformer bundle (SHA-256)</text>
+<rect x="570" y="400" width="300" height="60" rx="0" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="720.0" y="424.9" text-anchor="middle" font-size="17" fill="#1f1f1f">«artifact»</text>
+<text x="720.0" y="447.0" text-anchor="middle" font-size="17" fill="#1f1f1f">static client bundle</text>
+<polygon points="1020,50 1034,36 1374,36 1360,50" fill="#eee" stroke="#777" stroke-width="1.5"/>
+<polygon points="1360,50 1374,36 1374,186 1360,200" fill="#e2e2e2" stroke="#777" stroke-width="1.5"/>
+<rect x="1020" y="50" width="340" height="150" fill="#fafafa" stroke="#777" stroke-width="1.5"/>
+<text x="1190.0" y="74.0" text-anchor="middle" font-size="17" fill="#1f1f1f">«external service»</text>
+<text x="1190.0" y="96.0" text-anchor="middle" font-size="18" fill="#1f1f1f" font-weight="bold">Clerk</text>
+<text x="1190.0" y="130.0" text-anchor="middle" font-size="15" fill="#1f1f1f">sign-in and sessions</text>
+<polygon points="1020,250 1034,236 1374,236 1360,250" fill="#eee" stroke="#777" stroke-width="1.5"/>
+<polygon points="1360,250 1374,236 1374,426 1360,440" fill="#e2e2e2" stroke="#777" stroke-width="1.5"/>
+<rect x="1020" y="250" width="340" height="190" fill="#fafafa" stroke="#777" stroke-width="1.5"/>
+<text x="1190.0" y="274.0" text-anchor="middle" font-size="17" fill="#1f1f1f">«cloud»</text>
+<text x="1190.0" y="296.0" text-anchor="middle" font-size="18" fill="#1f1f1f" font-weight="bold">Neon</text>
+<rect x="1045" y="320" width="290" height="90" rx="0" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="1190.0" y="348.8" text-anchor="middle" font-size="17" fill="#1f1f1f">«database»</text>
+<text x="1190.0" y="370.9" text-anchor="middle" font-size="17" fill="#1f1f1f">Postgres: 5 migrations,</text>
+<text x="1190.0" y="393.0" text-anchor="middle" font-size="17" fill="#1f1f1f">11 tables</text>
+<polygon points="1020,490 1034,476 1374,476 1360,490" fill="#eee" stroke="#777" stroke-width="1.5"/>
+<polygon points="1360,490 1374,476 1374,606 1360,620" fill="#e2e2e2" stroke="#777" stroke-width="1.5"/>
+<rect x="1020" y="490" width="340" height="130" fill="#fafafa" stroke="#777" stroke-width="1.5"/>
+<text x="1190.0" y="514.0" text-anchor="middle" font-size="17" fill="#1f1f1f">«external service»</text>
+<text x="1190.0" y="536.0" text-anchor="middle" font-size="18" fill="#1f1f1f" font-weight="bold">Google Gemini API</text>
+<polygon points="30,550 44,536 824,536 810,550" fill="#eee" stroke="#777" stroke-width="1.5"/>
+<polygon points="810,550 824,536 824,946 810,960" fill="#e2e2e2" stroke="#777" stroke-width="1.5"/>
+<rect x="30" y="550" width="780" height="410" fill="#fafafa" stroke="#777" stroke-width="1.5"/>
+<text x="420.0" y="574.0" text-anchor="middle" font-size="17" fill="#1f1f1f">«device»</text>
+<text x="420.0" y="596.0" text-anchor="middle" font-size="18" fill="#1f1f1f" font-weight="bold">Local PC (development and benchmark)</text>
+<polygon points="55,620 69,606 399,606 385,620" fill="#eee" stroke="#777" stroke-width="1.5"/>
+<polygon points="385,620 399,606 399,906 385,920" fill="#e2e2e2" stroke="#777" stroke-width="1.5"/>
+<rect x="55" y="620" width="330" height="300" fill="#fff" stroke="#777" stroke-width="1.5"/>
+<text x="220.0" y="644.0" text-anchor="middle" font-size="17" fill="#1f1f1f">«execution environment»</text>
+<text x="220.0" y="666.0" text-anchor="middle" font-size="18" fill="#1f1f1f" font-weight="bold">Node.js 24</text>
+<rect x="80" y="690" width="280" height="60" rx="0" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="220.0" y="714.9" text-anchor="middle" font-size="17" fill="#1f1f1f">«artifact»</text>
+<text x="220.0" y="737.0" text-anchor="middle" font-size="17" fill="#1f1f1f">next dev server</text>
+<rect x="80" y="760" width="280" height="60" rx="0" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="220.0" y="784.9" text-anchor="middle" font-size="17" fill="#1f1f1f">«artifact»</text>
+<text x="220.0" y="807.0" text-anchor="middle" font-size="17" fill="#1f1f1f">/api/benchmark route</text>
+<polygon points="440,620 454,606 784,606 770,620" fill="#eee" stroke="#777" stroke-width="1.5"/>
+<polygon points="770,620 784,606 784,906 770,920" fill="#e2e2e2" stroke="#777" stroke-width="1.5"/>
+<rect x="440" y="620" width="330" height="300" fill="#fff" stroke="#777" stroke-width="1.5"/>
+<text x="605.0" y="644.0" text-anchor="middle" font-size="17" fill="#1f1f1f">«execution environment»</text>
+<text x="605.0" y="666.0" text-anchor="middle" font-size="18" fill="#1f1f1f" font-weight="bold">Python 3.12 venv</text>
+<rect x="465" y="690" width="280" height="60" rx="0" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="605.0" y="714.9" text-anchor="middle" font-size="17" fill="#1f1f1f">«artifact»</text>
+<text x="605.0" y="737.0" text-anchor="middle" font-size="17" fill="#1f1f1f">layernet_ml package</text>
+<rect x="465" y="760" width="280" height="60" rx="0" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="605.0" y="784.9" text-anchor="middle" font-size="17" fill="#1f1f1f">«artifact»</text>
+<text x="605.0" y="807.0" text-anchor="middle" font-size="17" fill="#1f1f1f">ml/artifacts (SHA-256)</text>
+<path d="M410,200 L520,200" stroke="#333" stroke-width="2"/>
+<rect x="440.1" y="172.2" width="49.8" height="25.5" fill="#f3f4f6"/>
+<text x="465.0" y="190.2" text-anchor="middle" font-size="15" fill="#1f1f1f">HTTPS</text>
+<path d="M920,120 L1020,120" stroke="#333" stroke-width="2"/>
+<rect x="945.1" y="92.2" width="49.8" height="25.5" fill="#f3f4f6"/>
+<text x="970.0" y="110.2" text-anchor="middle" font-size="15" fill="#1f1f1f">HTTPS</text>
+<path d="M920,340 L1020,340" stroke="#333" stroke-width="2"/>
+<rect x="921.3" y="312.2" width="97.5" height="25.5" fill="#f3f4f6"/>
+<text x="970.0" y="330.2" text-anchor="middle" font-size="15" fill="#1f1f1f">HTTPS (SQL)</text>
+<path d="M920,420 L1020,550" stroke="#333" stroke-width="2"/>
+<rect x="950.1" y="477.2" width="49.8" height="25.5" fill="#f3f4f6"/>
+<text x="975.0" y="495.2" text-anchor="middle" font-size="15" fill="#1f1f1f">HTTPS</text>
+<path d="M360,790 L465,790" stroke="#333" stroke-width="2"/>
+<rect x="359.3" y="762.2" width="105.4" height="25.5" fill="#f3f4f6"/>
+<text x="412.0" y="780.2" text-anchor="middle" font-size="15" fill="#1f1f1f">stdin/stdout</text>
+<path d="M810,740 L1020,600" stroke="#333" stroke-width="2" stroke-dasharray="7,5"/>
+<rect x="866.3" y="657.2" width="97.5" height="25.5" fill="#f3f4f6"/>
+<text x="915.0" y="675.2" text-anchor="middle" font-size="15" fill="#1f1f1f">HTTPS (dev)</text>
+<text x="700.0" y="988.0" text-anchor="middle" font-size="14" fill="#1f1f1f" font-style="italic">The deployed app scores with the Transformer bundle in Node.js; the Python replay runs on the local installation only.</text>
+</svg>
