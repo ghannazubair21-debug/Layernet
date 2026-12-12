@@ -60,6 +60,23 @@ export const MembershipSchema = z.object({
 });
 export type Membership = z.infer<typeof MembershipSchema>;
 
+/** A single-use workspace invitation (migration 0006). Never carries the token or its hash. */
+export const WorkspaceInvitationSchema = z.object({
+  id,
+  workspaceId: id,
+  role: RoleSchema,
+  createdBy: id,
+  createdAt: timestamp,
+  expiresAt: timestamp,
+  usedBy: id.nullable(),
+  usedAt: timestamp.nullable(),
+  revokedBy: id.nullable(),
+  revokedAt: timestamp.nullable(),
+  /** Derived when read: open until it is used, revoked or past expiresAt. */
+  status: z.enum(["open", "used", "revoked", "expired"]),
+});
+export type WorkspaceInvitation = z.infer<typeof WorkspaceInvitationSchema>;
+
 /** Request header a signed-in client sends to choose the workspace a request acts in. */
 export const WORKSPACE_HEADER = "x-layernet-workspace";
 
@@ -342,6 +359,8 @@ export const AuditEventSchema = z.object({
     "data.deleted",
     "member.granted",
     "member.revoked",
+    "member.invited",
+    "member.invitation-revoked",
     "session.started",
     "session.ended",
   ]),

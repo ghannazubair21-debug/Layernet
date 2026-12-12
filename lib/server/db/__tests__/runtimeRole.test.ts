@@ -12,6 +12,15 @@ import {
   listRecentTransactions,
   upsertUserByIdentity,
 } from "../repository";
+import {
+  acceptInvitation,
+  changeMemberRole,
+  createInvitation,
+  listInvitations,
+  pruneEndedInvitations,
+  removeMember,
+  revokeInvitation,
+} from "../members";
 import { createMigratedTestDatabase } from "./testDatabase";
 import { acquireLease, consumeRateLimit } from "@/lib/server/limits/sharedLimiter";
 
@@ -67,6 +76,32 @@ describe("runtime role can run the application", () => {
     const lease = await acquireLease(db, "role-check", "h", { name: "l", maxConcurrent: 1, ttlSeconds: 30 });
     expect(lease.acquired).toBe(true);
     if (lease.acquired) await lease.release();
+  });
+});
+
+describe("runtime role can manage members and invitations (migration 0006)", () => {
+  it("invites, accepts, revokes, changes roles, removes members and prunes", async () => {
+    const owner = await upsertUserByIdentity(db, { issuer: "https://issuer.example.test", subject: "m-admin", displayName: "Owner" });
+    const guest = await upsertUserByIdentity(db, { issuer: "https://issuer.example.test", subject: "m-guest", displayName: "Guest" });
+    const workspace = await createWorkspace(db, { name: "Members" });
+    await grantMembership(db, { workspaceId: workspace.id, userId: owner.id, role: "admin", grantedBy: owner.id });
+
+    const { token } = await createInvitation(db, { workspaceId: workspace.id, role: "analyst", createdBy: owner.id });
+    expect((await acceptInvitation(db, { token, userId: guest.id })).alreadyMember).toBe(false);
+    const spare = await createInvitation(db, { workspaceId: workspace.id, role: "viewer", createdBy: owner.id });
+    await revokeInvitation(db, { workspaceId: workspace.id, invitationId: spare.invitation.id, revokedBy: owner.id });
+    expect(await listInvitations(db, workspace.id)).toHaveLength(2);
+    await changeMemberRole(db, { workspaceId: workspace.id, userId: guest.id, role: "lead", actorUserId: owner.id });
+    await removeMember(db, { workspaceId: workspace.id, userId: guest.id, actorUserId: owner.id });
+    expect(await pruneEndedInvitations(db, new Date(Date.now() + 40 * 24 * 60 * 60 * 1000))).toBe(2);
+  });
+
+  it.each([
+    ["change an invitation's token hash", "UPDATE workspace_invitations SET token_sha256 = repeat('0', 64)"],
+    ["change an invitation's role", "UPDATE workspace_invitations SET role = 'admin'"],
+    ["change an invitation's expiry", "UPDATE workspace_invitations SET expires_at = now()"],
+  ])("cannot %s", async (_label, sql) => {
+    await expect(db.exec(sql)).rejects.toThrow(PERMISSION_DENIED);
   });
 });
 

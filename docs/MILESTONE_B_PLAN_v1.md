@@ -81,6 +81,8 @@ Every write is origin-checked and rate-limited.
 
 ### 3.4 Migration 0005
 
+**Update 2026-12-13:** this migration is `db/migrations/0006_workspace_invitations.sql`; number 0005 went to the model assessments (PR #31). B2 implements it.
+
 - New table `workspace_invitations` with columns `id`, `workspace_id`, `role`, `token_sha256` (unique), `created_by`, `created_at`, `expires_at`, `used_by`, `used_at`, `revoked_by` and `revoked_at`, plus consistency checks.
 - Grants to `layernet_app` on the new table: SELECT, INSERT, UPDATE of the used/revoked columns, and DELETE for pruning.
 - `GRANT DELETE ON memberships TO layernet_app`.

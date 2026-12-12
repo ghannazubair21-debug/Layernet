@@ -217,3 +217,20 @@ The UI still uses browser-local history. Wiring it to these APIs, and the legacy
 - `risk_assessments_no_new_rules` (NOT VALID): a rules assessment is accepted only with `legacy_import = true`. The rules baseline no longer produces assessments.
 - Both constraints are `NOT VALID`, so existing rows (historical rules scores) are not re-checked and stay untouched; new rows are checked.
 - A transaction the model cannot score is stored as a fact with no assessment; the API reports `modelStatus: {status: "unavailable", reasons}` for it.
+
+## Update — 2026-12-13 (invitations and member management, migration 0006)
+
+Milestone B step B2 (`docs/MILESTONE_B_PLAN_v1.md` §3; planned there as "migration 0005" before that number went to the model assessments). **Not yet applied to Neon.** The owner applies it after B2 merges and before B3 (the routes) merges; it is rehearsed on a Neon branch first, as 0005 was.
+
+- **`workspace_invitations`:** workspace, role, `token_sha256` (unique; the token itself is never stored), creator, `created_at`, `expires_at` (after `created_at`, at most 14 days), and `used_by`/`used_at` or `revoked_by`/`revoked_at` (never both). A trigger refuses any change to a row that was used or revoked.
+- **Audit actions:** `member.invited` and `member.invitation-revoked` added to the `audit_events.action` check.
+- **Runtime role:** SELECT, INSERT and DELETE (pruning) on `workspace_invitations`, UPDATE only of the used/revoked columns, and DELETE on `memberships` (removal and leaving, each audited as `member.revoked`).
+- **Code:** `lib/server/db/members.ts`. Invitation create, list, revoke and accept (single use through one atomic `UPDATE … RETURNING`; an existing member keeps their role and does not use the invitation up); role change, removal and leaving lock the workspace's memberships (`FOR UPDATE`) and refuse to leave the workspace without an admin; 20 open invitations per workspace; ended rows pruned 30 days after they ended (`pruneEndedInvitations`; nothing calls it yet).
+- **Tests:** `lib/server/db/__tests__/members.test.ts`, plus the runtime-role checks in `runtimeRole.test.ts`. PGlite has a single connection, so the "concurrent" tests run their statements one after another; concurrency safety rests on the atomic `UPDATE` and the row locks, not on those tests.
+- **No routes or UI yet** (B3, B4).
+
+**Rehearsal on a Neon branch (2026-12-13).** The owner created a new branch of the production database (separate endpoint, checked by hostname before every step). `scripts/db-migrate.mjs` applied 0006 on top of 0001–0005; a second run reported "up to date".
+
+- Row counts and an MD5 fingerprint of every data table (workspaces, users, memberships, facts, assessments, audit events, cases, case events, case links) were identical before and after.
+- In a rolled-back transaction: an invitation insert, both new audit actions, marking it used, deleting a membership and pruning the invitation were accepted; an unknown audit action and an expiry over 14 days were refused (`23514`), and changing a used invitation was refused by the trigger (`23001`). No invitation remained afterwards.
+- The owner role cannot `SET ROLE layernet_app` on Neon, so the runtime role's privileges were checked in the catalog (`has_table_privilege`, `has_column_privilege`): SELECT, INSERT and DELETE on `workspace_invitations`, UPDATE only of `used_by`, `used_at`, `revoked_by`, `revoked_at` (not `token_sha256`, `role` or `expires_at`), DELETE on `memberships`, and still no DELETE on `audit_events`.
