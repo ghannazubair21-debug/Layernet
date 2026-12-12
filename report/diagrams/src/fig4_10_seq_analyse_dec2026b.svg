@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1708" height="1562" viewBox="0 0 1708 1562" font-family="Arial, Helvetica, sans-serif">
+<rect width="1708" height="1562" fill="#fff"/>
+<defs>
+<marker id="tri" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+<marker id="tris" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#333"/></marker>
+<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M0,0 L11,6 L0,12" fill="none" stroke="#333" stroke-width="1.6"/></marker>
+<marker id="hollow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="16" markerHeight="16" orient="auto"><path d="M0,0 L13,7 L0,14 z" fill="#fff" stroke="#333" stroke-width="1.4"/></marker>
+<marker id="diamond" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="16" markerHeight="10" orient="auto"><path d="M0,5 L8,0 L16,5 L8,10 z" fill="#fff" stroke="#333" stroke-width="1.4"/></marker>
+</defs>
+<circle cx="80" cy="30" r="20" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2.5"/>
+<path d="M80,50 L80,105 M45,68 L115,68 M80,105 L54,150 M80,105 L106,150" stroke="#8a3b52" stroke-width="2.5" fill="none"/>
+<text x="80.0" y="178.0" text-anchor="middle" font-size="17" fill="#1f1f1f">Analyst</text>
+<rect x="208" y="100" width="200" height="56" rx="0" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="308.0" y="134.3" text-anchor="middle" font-size="18" fill="#1f1f1f">AnalysisPage</text>
+<rect x="436" y="100" width="200" height="56" rx="0" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="536.0" y="134.3" text-anchor="middle" font-size="18" fill="#1f1f1f">TransactionStore</text>
+<rect x="664" y="100" width="200" height="56" rx="0" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="764.0" y="134.3" text-anchor="middle" font-size="18" fill="#1f1f1f">records API route</text>
+<rect x="892" y="100" width="200" height="56" rx="0" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="992.0" y="134.3" text-anchor="middle" font-size="18" fill="#1f1f1f">request guard</text>
+<rect x="1120" y="100" width="200" height="56" rx="0" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="1220.0" y="134.3" text-anchor="middle" font-size="18" fill="#1f1f1f">ingest + model</text>
+<rect x="1348" y="100" width="200" height="56" rx="0" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="1448.0" y="134.3" text-anchor="middle" font-size="18" fill="#1f1f1f">Neon Postgres</text>
+<line x1="80" y1="190" x2="80" y2="1547" stroke="#999" stroke-width="1.5" stroke-dasharray="6,5"/>
+<line x1="308" y1="190" x2="308" y2="1547" stroke="#999" stroke-width="1.5" stroke-dasharray="6,5"/>
+<line x1="536" y1="190" x2="536" y2="1547" stroke="#999" stroke-width="1.5" stroke-dasharray="6,5"/>
+<line x1="764" y1="190" x2="764" y2="1547" stroke="#999" stroke-width="1.5" stroke-dasharray="6,5"/>
+<line x1="992" y1="190" x2="992" y2="1547" stroke="#999" stroke-width="1.5" stroke-dasharray="6,5"/>
+<line x1="1220" y1="190" x2="1220" y2="1547" stroke="#999" stroke-width="1.5" stroke-dasharray="6,5"/>
+<line x1="1448" y1="190" x2="1448" y2="1547" stroke="#999" stroke-width="1.5" stroke-dasharray="6,5"/>
+<path d="M80.0,230.0 L308.0,230.0" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#tri)"/>
+<rect x="126" y="205" width="136" height="20" fill="#fff"/>
+<text x="194.0" y="221.0" text-anchor="middle" font-size="17" fill="#1f1f1f">1. submit form</text>
+<path d="M308,276 L353,276 L353,298 L312,298" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#tri)"/>
+<rect x="358" y="268" width="170" height="22" fill="#fff"/>
+<text x="362.0" y="284.0" text-anchor="start" font-size="17" fill="#1f1f1f">2. validate fields</text>
+<path d="M308.0,366.0 L80.0,366.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="58" y="341" width="271" height="20" fill="#fff"/>
+<text x="194.0" y="357.0" text-anchor="middle" font-size="17" fill="#1f1f1f">3. field errors, aria-invalid</text>
+<path d="M308.0,446.0 L536.0,446.0" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#tri)"/>
+<rect x="304" y="421" width="235" height="20" fill="#fff"/>
+<text x="422.0" y="437.0" text-anchor="middle" font-size="17" fill="#1f1f1f">4. analyzeAndSave(record)</text>
+<path d="M536.0,492.0 L764.0,492.0" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#tri)"/>
+<rect x="501" y="467" width="298" height="20" fill="#fff"/>
+<text x="650.0" y="483.0" text-anchor="middle" font-size="17" fill="#1f1f1f">5. POST /api/transactions (JSON)</text>
+<path d="M764.0,538.0 L992.0,538.0" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#tri)"/>
+<rect x="657" y="513" width="442" height="20" fill="#fff"/>
+<text x="878.0" y="529.0" text-anchor="middle" font-size="17" fill="#1f1f1f">6. check origin, Clerk session, role, rate limit</text>
+<path d="M992.0,618.0 L764.0,618.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="792" y="593" width="172" height="20" fill="#fff"/>
+<text x="878.0" y="609.0" text-anchor="middle" font-size="17" fill="#1f1f1f">7. 401 / 403 / 429</text>
+<path d="M992.0,698.0 L764.0,698.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="724" y="673" width="307" height="20" fill="#fff"/>
+<text x="878.0" y="689.0" text-anchor="middle" font-size="17" fill="#1f1f1f">8. access (workspace, user, role)</text>
+<path d="M764.0,744.0 L1220.0,744.0" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#tri)"/>
+<rect x="843" y="719" width="298" height="20" fill="#fff"/>
+<text x="992.0" y="735.0" text-anchor="middle" font-size="17" fill="#1f1f1f">9. ingestManualTransaction(body)</text>
+<path d="M1220,790 L1265,790 L1265,812 L1224,812" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#tri)"/>
+<rect x="1270" y="782" width="287" height="22" fill="#fff"/>
+<text x="1274.0" y="798.0" text-anchor="start" font-size="17" fill="#1f1f1f">10. Zod schema; HMAC pseudonyms</text>
+<path d="M1220,846 L1265,846 L1265,868 L1224,868" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#tri)"/>
+<rect x="1270" y="838" width="332" height="22" fill="#fff"/>
+<text x="1274.0" y="854.0" text-anchor="start" font-size="17" fill="#1f1f1f">11. loadActiveModel(): SHA-256 check</text>
+<path d="M1220.0,902.0 L1448.0,902.0" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#tri)"/>
+<rect x="1230" y="877" width="208" height="20" fill="#fff"/>
+<text x="1334.0" y="893.0" text-anchor="middle" font-size="17" fill="#1f1f1f">12. BEGIN; insert fact</text>
+<path d="M1448.0,982.0 L1220.0,982.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="1140" y="957" width="388" height="20" fill="#fff"/>
+<text x="1334.0" y="973.0" text-anchor="middle" font-size="17" fill="#1f1f1f">13. unique (workspace, source id) violated</text>
+<path d="M764.0,1028.0 L536.0,1028.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="568" y="1003" width="163" height="20" fill="#fff"/>
+<text x="650.0" y="1019.0" text-anchor="middle" font-size="17" fill="#1f1f1f">14. 409 duplicate</text>
+<path d="M1220.0,1108.0 L1448.0,1108.0" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#tri)"/>
+<rect x="1194" y="1083" width="280" height="20" fill="#fff"/>
+<text x="1334.0" y="1099.0" text-anchor="middle" font-size="17" fill="#1f1f1f">15. listPriorFactsForAccount()</text>
+<path d="M1448.0,1154.0 L1220.0,1154.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="1180" y="1129" width="307" height="20" fill="#fff"/>
+<text x="1334.0" y="1145.0" text-anchor="middle" font-size="17" fill="#1f1f1f">16. earlier facts (up to 32 used)</text>
+<path d="M1220,1200 L1265,1200 L1265,1222 L1224,1222" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#tri)"/>
+<rect x="1270" y="1192" width="323" height="22" fill="#fff"/>
+<text x="1274.0" y="1208.0" text-anchor="start" font-size="17" fill="#1f1f1f">17. Transformer; Shapley, occlusion</text>
+<path d="M1220.0,1256.0 L1448.0,1256.0" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#tri)"/>
+<rect x="1198" y="1231" width="271" height="20" fill="#fff"/>
+<text x="1334.0" y="1247.0" text-anchor="middle" font-size="17" fill="#1f1f1f">18. append assessment; COMMIT</text>
+<path d="M1448.0,1302.0 L1220.0,1302.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="1239" y="1277" width="190" height="20" fill="#fff"/>
+<text x="1334.0" y="1293.0" text-anchor="middle" font-size="17" fill="#1f1f1f">19. fact, assessment</text>
+<path d="M1220.0,1348.0 L764.0,1348.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="838" y="1323" width="307" height="20" fill="#fff"/>
+<text x="992.0" y="1339.0" text-anchor="middle" font-size="17" fill="#1f1f1f">20. fact + assessment, or reasons</text>
+<path d="M764.0,1394.0 L536.0,1394.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="487" y="1369" width="325" height="20" fill="#fff"/>
+<text x="650.0" y="1385.0" text-anchor="middle" font-size="17" fill="#1f1f1f">21. 201 { fact, assessment, model }</text>
+<path d="M536.0,1440.0 L308.0,1440.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="286" y="1415" width="271" height="20" fill="#fff"/>
+<text x="422.0" y="1431.0" text-anchor="middle" font-size="17" fill="#1f1f1f">22. RecordedAnalysis, notices</text>
+<path d="M308.0,1486.0 L80.0,1486.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="45" y="1461" width="298" height="20" fill="#fff"/>
+<text x="194.0" y="1477.0" text-anchor="middle" font-size="17" fill="#1f1f1f">23. score, decision, explanation</text>
+<rect x="30" y="324" width="1568" height="1198" fill="none" stroke="#666" stroke-width="1.4"/>
+<path d="M30,324 L82,324 L82,340 L74,348 L30,348 Z" fill="#eee" stroke="#666" stroke-width="1.2"/>
+<text x="54.0" y="341.0" text-anchor="middle" font-size="14" fill="#1f1f1f" font-weight="bold">alt</text>
+<text x="90.0" y="341.0" text-anchor="start" font-size="14" fill="#1f1f1f" font-style="italic">[invalid]</text>
+<line x1="30" y1="398" x2="1598" y2="398" stroke="#666" stroke-width="1.2" stroke-dasharray="7,5"/>
+<text x="38.0" y="415.0" text-anchor="start" font-size="14" fill="#1f1f1f" font-style="italic">[valid]</text>
+<rect x="516" y="576" width="1072" height="844" fill="none" stroke="#666" stroke-width="1.4"/>
+<path d="M516,576 L568,576 L568,592 L560,600 L516,600 Z" fill="#eee" stroke="#666" stroke-width="1.2"/>
+<text x="540.0" y="593.0" text-anchor="middle" font-size="14" fill="#1f1f1f" font-weight="bold">alt</text>
+<text x="576.0" y="593.0" text-anchor="start" font-size="14" fill="#1f1f1f" font-style="italic">[refused]</text>
+<line x1="516" y1="650" x2="1588" y2="650" stroke="#666" stroke-width="1.2" stroke-dasharray="7,5"/>
+<text x="524.0" y="667.0" text-anchor="start" font-size="14" fill="#1f1f1f" font-style="italic">[allowed]</text>
+<rect x="526" y="940" width="1052" height="120" fill="none" stroke="#666" stroke-width="1.4"/>
+<path d="M526,940 L578,940 L578,956 L570,964 L526,964 Z" fill="#eee" stroke="#666" stroke-width="1.2"/>
+<text x="550.0" y="957.0" text-anchor="middle" font-size="14" fill="#1f1f1f" font-weight="bold">alt</text>
+<text x="586.0" y="957.0" text-anchor="start" font-size="14" fill="#1f1f1f" font-style="italic">[duplicate id]</text>
+</svg>
