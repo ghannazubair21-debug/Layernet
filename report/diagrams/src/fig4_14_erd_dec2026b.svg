@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="1060" viewBox="0 0 1520 1060" font-family="Arial, Helvetica, sans-serif">
+<rect width="1520" height="1060" fill="#fff"/>
+<defs>
+<marker id="tri" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+<marker id="tris" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#333"/></marker>
+<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M0,0 L11,6 L0,12" fill="none" stroke="#333" stroke-width="1.6"/></marker>
+<marker id="hollow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="16" markerHeight="16" orient="auto"><path d="M0,0 L13,7 L0,14 z" fill="#fff" stroke="#333" stroke-width="1.4"/></marker>
+<marker id="diamond" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="16" markerHeight="10" orient="auto"><path d="M0,5 L8,0 L16,5 L8,10 z" fill="#fff" stroke="#333" stroke-width="1.4"/></marker>
+</defs>
+<rect x="30" y="30" width="330" height="144" fill="#fff" stroke="#8a3b52" stroke-width="2"/>
+<rect x="30" y="30" width="330" height="36" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="195.0" y="54.0" text-anchor="middle" font-size="17" fill="#1f1f1f" font-weight="bold">users</text>
+<text x="42.0" y="86.0" text-anchor="start" font-size="15" fill="#1f1f1f">id</text>
+<text x="348.0" y="86.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">PK</text>
+<text x="42.0" y="111.0" text-anchor="start" font-size="15" fill="#1f1f1f">issuer, subject</text>
+<text x="348.0" y="111.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">UQ</text>
+<text x="42.0" y="136.0" text-anchor="start" font-size="15" fill="#1f1f1f">display_name</text>
+<text x="42.0" y="161.0" text-anchor="start" font-size="15" fill="#1f1f1f">disabled_at</text>
+<rect x="410" y="30" width="330" height="144" fill="#fff" stroke="#8a3b52" stroke-width="2"/>
+<rect x="410" y="30" width="330" height="36" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="575.0" y="54.0" text-anchor="middle" font-size="17" fill="#1f1f1f" font-weight="bold">memberships</text>
+<text x="422.0" y="86.0" text-anchor="start" font-size="15" fill="#1f1f1f">workspace_id</text>
+<text x="728.0" y="86.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">PK, FK</text>
+<text x="422.0" y="111.0" text-anchor="start" font-size="15" fill="#1f1f1f">user_id</text>
+<text x="728.0" y="111.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">PK, FK</text>
+<text x="422.0" y="136.0" text-anchor="start" font-size="15" fill="#1f1f1f">role</text>
+<text x="422.0" y="161.0" text-anchor="start" font-size="15" fill="#1f1f1f">granted_by</text>
+<text x="728.0" y="161.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">FK</text>
+<rect x="790" y="30" width="330" height="119" fill="#fff" stroke="#8a3b52" stroke-width="2"/>
+<rect x="790" y="30" width="330" height="36" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="955.0" y="54.0" text-anchor="middle" font-size="17" fill="#1f1f1f" font-weight="bold">workspaces</text>
+<text x="802.0" y="86.0" text-anchor="start" font-size="15" fill="#1f1f1f">id</text>
+<text x="1108.0" y="86.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">PK</text>
+<text x="802.0" y="111.0" text-anchor="start" font-size="15" fill="#1f1f1f">name</text>
+<text x="802.0" y="136.0" text-anchor="start" font-size="15" fill="#1f1f1f">created_at</text>
+<rect x="1170" y="30" width="330" height="169" fill="#fff" stroke="#8a3b52" stroke-width="2"/>
+<rect x="1170" y="30" width="330" height="36" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="1335.0" y="54.0" text-anchor="middle" font-size="17" fill="#1f1f1f" font-weight="bold">audit_events</text>
+<text x="1182.0" y="86.0" text-anchor="start" font-size="15" fill="#1f1f1f">id</text>
+<text x="1488.0" y="86.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">PK</text>
+<text x="1182.0" y="111.0" text-anchor="start" font-size="15" fill="#1f1f1f">workspace_id</text>
+<text x="1488.0" y="111.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">FK</text>
+<text x="1182.0" y="136.0" text-anchor="start" font-size="15" fill="#1f1f1f">actor_user_id</text>
+<text x="1488.0" y="136.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">FK</text>
+<text x="1182.0" y="161.0" text-anchor="start" font-size="15" fill="#1f1f1f">action, target_type, target_id</text>
+<text x="1182.0" y="186.0" text-anchor="start" font-size="15" fill="#1f1f1f">details</text>
+<rect x="30" y="400" width="330" height="194" fill="#fff" stroke="#8a3b52" stroke-width="2"/>
+<rect x="30" y="400" width="330" height="36" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="195.0" y="424.0" text-anchor="middle" font-size="17" fill="#1f1f1f" font-weight="bold">investigation_cases</text>
+<text x="42.0" y="456.0" text-anchor="start" font-size="15" fill="#1f1f1f">id</text>
+<text x="348.0" y="456.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">PK</text>
+<text x="42.0" y="481.0" text-anchor="start" font-size="15" fill="#1f1f1f">workspace_id</text>
+<text x="348.0" y="481.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">FK</text>
+<text x="42.0" y="506.0" text-anchor="start" font-size="15" fill="#1f1f1f">title, status</text>
+<text x="42.0" y="531.0" text-anchor="start" font-size="15" fill="#1f1f1f">assignee_user_id</text>
+<text x="348.0" y="531.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">FK</text>
+<text x="42.0" y="556.0" text-anchor="start" font-size="15" fill="#1f1f1f">opened_by</text>
+<text x="348.0" y="556.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">FK</text>
+<text x="42.0" y="581.0" text-anchor="start" font-size="15" fill="#1f1f1f">disposition</text>
+<rect x="410" y="470" width="330" height="144" fill="#fff" stroke="#8a3b52" stroke-width="2"/>
+<rect x="410" y="470" width="330" height="36" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="575.0" y="494.0" text-anchor="middle" font-size="17" fill="#1f1f1f" font-weight="bold">case_transactions</text>
+<text x="422.0" y="526.0" text-anchor="start" font-size="15" fill="#1f1f1f">case_id</text>
+<text x="728.0" y="526.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">PK, FK</text>
+<text x="422.0" y="551.0" text-anchor="start" font-size="15" fill="#1f1f1f">transaction_id</text>
+<text x="728.0" y="551.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">PK, FK</text>
+<text x="422.0" y="576.0" text-anchor="start" font-size="15" fill="#1f1f1f">workspace_id</text>
+<text x="728.0" y="576.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">FK</text>
+<text x="422.0" y="601.0" text-anchor="start" font-size="15" fill="#1f1f1f">link_seq</text>
+<rect x="790" y="330" width="330" height="219" fill="#fff" stroke="#8a3b52" stroke-width="2"/>
+<rect x="790" y="330" width="330" height="36" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="955.0" y="354.0" text-anchor="middle" font-size="17" fill="#1f1f1f" font-weight="bold">transaction_facts</text>
+<text x="802.0" y="386.0" text-anchor="start" font-size="15" fill="#1f1f1f">id</text>
+<text x="1108.0" y="386.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">PK</text>
+<text x="802.0" y="411.0" text-anchor="start" font-size="15" fill="#1f1f1f">workspace_id</text>
+<text x="1108.0" y="411.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">FK</text>
+<text x="802.0" y="436.0" text-anchor="start" font-size="15" fill="#1f1f1f">source_transaction_id</text>
+<text x="1108.0" y="436.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">UQ</text>
+<text x="802.0" y="461.0" text-anchor="start" font-size="15" fill="#1f1f1f">event_time, amount, currency</text>
+<text x="802.0" y="486.0" text-anchor="start" font-size="15" fill="#1f1f1f">type, channel, location</text>
+<text x="802.0" y="511.0" text-anchor="start" font-size="15" fill="#1f1f1f">account_ref, device_ref</text>
+<text x="1108.0" y="511.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">HMAC</text>
+<text x="802.0" y="536.0" text-anchor="start" font-size="15" fill="#1f1f1f">provenance</text>
+<rect x="30" y="790" width="330" height="144" fill="#fff" stroke="#8a3b52" stroke-width="2"/>
+<rect x="30" y="790" width="330" height="36" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="195.0" y="814.0" text-anchor="middle" font-size="17" fill="#1f1f1f" font-weight="bold">case_events</text>
+<text x="42.0" y="846.0" text-anchor="start" font-size="15" fill="#1f1f1f">id</text>
+<text x="348.0" y="846.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">PK</text>
+<text x="42.0" y="871.0" text-anchor="start" font-size="15" fill="#1f1f1f">workspace_id, case_id</text>
+<text x="348.0" y="871.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">FK</text>
+<text x="42.0" y="896.0" text-anchor="start" font-size="15" fill="#1f1f1f">seq, type, payload</text>
+<text x="42.0" y="921.0" text-anchor="start" font-size="15" fill="#1f1f1f">actor_user_id</text>
+<text x="348.0" y="921.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">FK</text>
+<rect x="790" y="750" width="330" height="194" fill="#fff" stroke="#8a3b52" stroke-width="2"/>
+<rect x="790" y="750" width="330" height="36" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="955.0" y="774.0" text-anchor="middle" font-size="17" fill="#1f1f1f" font-weight="bold">risk_assessments</text>
+<text x="802.0" y="806.0" text-anchor="start" font-size="15" fill="#1f1f1f">id</text>
+<text x="1108.0" y="806.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">PK</text>
+<text x="802.0" y="831.0" text-anchor="start" font-size="15" fill="#1f1f1f">workspace_id, transaction_id</text>
+<text x="1108.0" y="831.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">FK</text>
+<text x="802.0" y="856.0" text-anchor="start" font-size="15" fill="#1f1f1f">assessor, mode</text>
+<text x="802.0" y="881.0" text-anchor="start" font-size="15" fill="#1f1f1f">score, threshold, decision</text>
+<text x="802.0" y="906.0" text-anchor="start" font-size="15" fill="#1f1f1f">factors, limitations</text>
+<text x="802.0" y="931.0" text-anchor="start" font-size="15" fill="#1f1f1f">explanation (model)</text>
+<rect x="1170" y="470" width="330" height="119" fill="#fff" stroke="#8a3b52" stroke-width="2"/>
+<rect x="1170" y="470" width="330" height="36" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="1335.0" y="494.0" text-anchor="middle" font-size="17" fill="#1f1f1f" font-weight="bold">rate_limit_counters</text>
+<text x="1182.0" y="526.0" text-anchor="start" font-size="15" fill="#1f1f1f">bucket</text>
+<text x="1488.0" y="526.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">PK</text>
+<text x="1182.0" y="551.0" text-anchor="start" font-size="15" fill="#1f1f1f">window_start</text>
+<text x="1488.0" y="551.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">PK</text>
+<text x="1182.0" y="576.0" text-anchor="start" font-size="15" fill="#1f1f1f">hits, expires_at</text>
+<rect x="1170" y="650" width="330" height="119" fill="#fff" stroke="#8a3b52" stroke-width="2"/>
+<rect x="1170" y="650" width="330" height="36" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="1335.0" y="674.0" text-anchor="middle" font-size="17" fill="#1f1f1f" font-weight="bold">resource_leases</text>
+<text x="1182.0" y="706.0" text-anchor="start" font-size="15" fill="#1f1f1f">id</text>
+<text x="1488.0" y="706.0" text-anchor="end" font-size="13" fill="#8a3b52" font-weight="bold">PK</text>
+<text x="1182.0" y="731.0" text-anchor="start" font-size="15" fill="#1f1f1f">resource, holder</text>
+<text x="1182.0" y="756.0" text-anchor="start" font-size="15" fill="#1f1f1f">expires_at</text>
+<text x="1335.0" y="815.0" text-anchor="middle" font-size="14" fill="#1f1f1f" font-style="italic">Server limits: not linked</text>
+<text x="1335.0" y="835.0" text-anchor="middle" font-size="14" fill="#1f1f1f" font-style="italic">to other tables</text>
+<path d="M360,80 L410,80" stroke="#333" stroke-width="1.8"/>
+<text x="382.0" y="97.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">1</text>
+<text x="388.0" y="97.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">*</text>
+<path d="M790,80 L740,80" stroke="#333" stroke-width="1.8"/>
+<text x="768.0" y="73.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">1</text>
+<text x="762.0" y="73.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">*</text>
+<path d="M1120,80 L1170,80" stroke="#333" stroke-width="1.8"/>
+<text x="1142.0" y="97.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">1</text>
+<text x="1148.0" y="97.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">*</text>
+<path d="M955,149 L955,330" stroke="#333" stroke-width="1.8"/>
+<text x="943.0" y="176.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">1</text>
+<text x="943.0" y="313.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">*</text>
+<path d="M850,149 L250,400" stroke="#333" stroke-width="1.8"/>
+<text x="834.3" y="173.6" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">1</text>
+<text x="274.9" y="407.6" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">*</text>
+<rect x="503.7" y="263.1" width="92.7" height="22.9" fill="#f3f4f6"/>
+<text x="550.0" y="279.1" text-anchor="middle" font-size="13" fill="#1f1f1f">workspace_id</text>
+<path d="M150,174 L150,400" stroke="#333" stroke-width="1.8"/>
+<text x="138.0" y="201.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">1</text>
+<text x="138.0" y="383.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">*</text>
+<rect x="76.1" y="275.6" width="147.8" height="22.9" fill="#f3f4f6"/>
+<text x="150.0" y="291.6" text-anchor="middle" font-size="13" fill="#1f1f1f">assignee / opened_by</text>
+<path d="M360,480 L410,520" stroke="#333" stroke-width="1.8"/>
+<text x="369.7" y="508.1" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">1</text>
+<text x="385.3" y="520.6" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">*</text>
+<path d="M790,440 L740,520" stroke="#333" stroke-width="1.8"/>
+<text x="788.5" y="470.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">1</text>
+<text x="761.8" y="512.7" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">*</text>
+<path d="M150,594 L150,790" stroke="#333" stroke-width="1.8"/>
+<text x="138.0" y="621.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">1</text>
+<text x="138.0" y="773.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">*</text>
+<path d="M955,549 L955,750" stroke="#333" stroke-width="1.8"/>
+<text x="943.0" y="576.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">1</text>
+<text x="943.0" y="733.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">*</text>
+<text x="760.0" y="1030.0" text-anchor="middle" font-size="13" fill="#1f1f1f" font-style="italic">Composite keys (workspace_id, id) keep linked rows in one workspace. Triggers block updates to facts, assessments, case events and audit events; deletes go only through the audited path.</text>
+</svg>

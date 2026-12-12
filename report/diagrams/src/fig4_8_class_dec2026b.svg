@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1000" viewBox="0 0 1560 1000" font-family="Arial, Helvetica, sans-serif">
+<rect width="1560" height="1000" fill="#fff"/>
+<defs>
+<marker id="tri" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+<marker id="tris" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#333"/></marker>
+<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M0,0 L11,6 L0,12" fill="none" stroke="#333" stroke-width="1.6"/></marker>
+<marker id="hollow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="16" markerHeight="16" orient="auto"><path d="M0,0 L13,7 L0,14 z" fill="#fff" stroke="#333" stroke-width="1.4"/></marker>
+<marker id="diamond" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="16" markerHeight="10" orient="auto"><path d="M0,5 L8,0 L16,5 L8,10 z" fill="#fff" stroke="#333" stroke-width="1.4"/></marker>
+</defs>
+<text x="380.0" y="30.0" text-anchor="middle" font-size="18" fill="#1f1f1f" font-weight="bold">Client (browser)</text>
+<text x="1170.0" y="30.0" text-anchor="middle" font-size="18" fill="#1f1f1f" font-weight="bold">Server (Node.js functions)</text>
+<line x1="770" y1="15" x2="770" y2="985" stroke="#999" stroke-width="1.5" stroke-dasharray="6,6"/>
+<rect x="20" y="50" width="300" height="168" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="170.0" y="74.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">TransactionRecord</text>
+<line x1="20" y1="84" x2="320" y2="84" stroke="#8a3b52" stroke-width="1.5"/>
+<text x="30.0" y="106.2" text-anchor="start" font-size="15" fill="#1f1f1f">+transactionId: string</text>
+<text x="30.0" y="126.5" text-anchor="start" font-size="15" fill="#1f1f1f">+timestamp: string</text>
+<text x="30.0" y="146.7" text-anchor="start" font-size="15" fill="#1f1f1f">+amount: number</text>
+<text x="30.0" y="166.9" text-anchor="start" font-size="15" fill="#1f1f1f">+type: string</text>
+<text x="30.0" y="187.2" text-anchor="start" font-size="15" fill="#1f1f1f">+channel?, location?</text>
+<text x="30.0" y="207.4" text-anchor="start" font-size="15" fill="#1f1f1f">+accountId?, deviceId?</text>
+<rect x="20" y="330" width="300" height="107" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="170.0" y="354.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">Transaction</text>
+<line x1="20" y1="364" x2="320" y2="364" stroke="#8a3b52" stroke-width="1.5"/>
+<text x="30.0" y="386.2" text-anchor="start" font-size="15" fill="#1f1f1f">+assessment: AssessmentView?</text>
+<text x="30.0" y="406.4" text-anchor="start" font-size="15" fill="#1f1f1f">+risk: RiskLevel?</text>
+<text x="30.0" y="426.7" text-anchor="start" font-size="15" fill="#1f1f1f">+status (incl. Unscored)</text>
+<rect x="400" y="50" width="340" height="127" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="570.0" y="70.0" text-anchor="middle" font-size="14" fill="#1f1f1f">«interface»</text>
+<text x="570.0" y="94.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">TransactionStore</text>
+<line x1="400" y1="104" x2="740" y2="104" stroke="#8a3b52" stroke-width="1.5"/>
+<text x="410.0" y="126.2" text-anchor="start" font-size="15" fill="#1f1f1f">+mode: server | local</text>
+<text x="410.0" y="146.4" text-anchor="start" font-size="15" fill="#1f1f1f">+list() Transaction[]</text>
+<text x="410.0" y="166.7" text-anchor="start" font-size="15" fill="#1f1f1f">+analyzeAndSave(record)</text>
+<rect x="580" y="280" width="160" height="86" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="660.0" y="304.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">serverStore</text>
+<line x1="580" y1="314" x2="740" y2="314" stroke="#8a3b52" stroke-width="1.5"/>
+<text x="590.0" y="336.2" text-anchor="start" font-size="15" fill="#1f1f1f">recordTransaction()</text>
+<text x="590.0" y="356.4" text-anchor="start" font-size="15" fill="#1f1f1f">fetchServer...</text>
+<rect x="400" y="280" width="160" height="86" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="480.0" y="304.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">localStore</text>
+<line x1="400" y1="314" x2="560" y2="314" stroke="#8a3b52" stroke-width="1.5"/>
+<text x="410.0" y="336.2" text-anchor="start" font-size="15" fill="#1f1f1f">dev test</text>
+<text x="410.0" y="356.4" text-anchor="start" font-size="15" fill="#1f1f1f">bypass only</text>
+<rect x="20" y="520" width="300" height="107" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="170.0" y="544.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">RecordedAnalysis</text>
+<line x1="20" y1="554" x2="320" y2="554" stroke="#8a3b52" stroke-width="1.5"/>
+<text x="30.0" y="576.2" text-anchor="start" font-size="15" fill="#1f1f1f">+transactionId: string</text>
+<text x="30.0" y="596.5" text-anchor="start" font-size="15" fill="#1f1f1f">+assessment: AssessmentView?</text>
+<text x="30.0" y="616.7" text-anchor="start" font-size="15" fill="#1f1f1f">+unavailable: reasons?</text>
+<rect x="20" y="760" width="340" height="127" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="190.0" y="784.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">ModelExplanation</text>
+<line x1="20" y1="794" x2="360" y2="794" stroke="#8a3b52" stroke-width="1.5"/>
+<text x="30.0" y="816.2" text-anchor="start" font-size="15" fill="#1f1f1f">+contributions: Shapley per</text>
+<text x="30.0" y="836.5" text-anchor="start" font-size="15" fill="#1f1f1f">  input group (log-odds)</text>
+<text x="30.0" y="856.7" text-anchor="start" font-size="15" fill="#1f1f1f">+history: occlusion per</text>
+<text x="30.0" y="877.0" text-anchor="start" font-size="15" fill="#1f1f1f">  earlier transaction</text>
+<rect x="400" y="520" width="340" height="127" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="570.0" y="544.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">AssessmentView</text>
+<line x1="400" y1="554" x2="740" y2="554" stroke="#8a3b52" stroke-width="1.5"/>
+<text x="410.0" y="576.2" text-anchor="start" font-size="15" fill="#1f1f1f">+assessorKind: model | rules</text>
+<text x="410.0" y="596.5" text-anchor="start" font-size="15" fill="#1f1f1f">+score, scoreScale, threshold</text>
+<text x="410.0" y="616.7" text-anchor="start" font-size="15" fill="#1f1f1f">+decision, limitations</text>
+<text x="410.0" y="637.0" text-anchor="start" font-size="15" fill="#1f1f1f">+explanation?</text>
+<rect x="800" y="50" width="330" height="127" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="965.0" y="70.0" text-anchor="middle" font-size="14" fill="#1f1f1f">«module»</text>
+<text x="965.0" y="94.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">records API route</text>
+<line x1="800" y1="104" x2="1130" y2="104" stroke="#8a3b52" stroke-width="1.5"/>
+<text x="810.0" y="126.2" text-anchor="start" font-size="15" fill="#1f1f1f">+POST /api/transactions</text>
+<text x="810.0" y="146.4" text-anchor="start" font-size="15" fill="#1f1f1f">+GET /api/transactions</text>
+<text x="810.0" y="166.7" text-anchor="start" font-size="15" fill="#1f1f1f">beginRecordsRequest()</text>
+<rect x="800" y="290" width="330" height="127" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="965.0" y="310.0" text-anchor="middle" font-size="14" fill="#1f1f1f">«module»</text>
+<text x="965.0" y="334.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">ingest</text>
+<line x1="800" y1="344" x2="1130" y2="344" stroke="#8a3b52" stroke-width="1.5"/>
+<text x="810.0" y="366.2" text-anchor="start" font-size="15" fill="#1f1f1f">+ingestManualTransaction()</text>
+<text x="810.0" y="386.4" text-anchor="start" font-size="15" fill="#1f1f1f">+pseudonymize(kind, raw, key)</text>
+<text x="810.0" y="406.7" text-anchor="start" font-size="15" fill="#1f1f1f">TransactionInputSchema (Zod)</text>
+<rect x="800" y="540" width="330" height="106" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="965.0" y="560.0" text-anchor="middle" font-size="14" fill="#1f1f1f">«module»</text>
+<text x="965.0" y="584.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">modelAssessment</text>
+<line x1="800" y1="594" x2="1130" y2="594" stroke="#8a3b52" stroke-width="1.5"/>
+<text x="810.0" y="616.2" text-anchor="start" font-size="15" fill="#1f1f1f">+assessWithModel(db, fact)</text>
+<text x="810.0" y="636.5" text-anchor="start" font-size="15" fill="#1f1f1f">+buildModelAssessment()</text>
+<rect x="1200" y="50" width="340" height="127" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="1370.0" y="70.0" text-anchor="middle" font-size="14" fill="#1f1f1f">«module»</text>
+<text x="1370.0" y="94.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">modelRegistry, explain</text>
+<line x1="1200" y1="104" x2="1540" y2="104" stroke="#8a3b52" stroke-width="1.5"/>
+<text x="1210.0" y="126.2" text-anchor="start" font-size="15" fill="#1f1f1f">+loadActiveModel(): SHA-256</text>
+<text x="1210.0" y="146.4" text-anchor="start" font-size="15" fill="#1f1f1f">+scoreAndExplain(): Transformer,</text>
+<text x="1210.0" y="166.7" text-anchor="start" font-size="15" fill="#1f1f1f">  Platt scaling, Shapley, occlusion</text>
+<rect x="1200" y="290" width="340" height="147" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="1370.0" y="310.0" text-anchor="middle" font-size="14" fill="#1f1f1f">«module»</text>
+<text x="1370.0" y="334.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">repository</text>
+<line x1="1200" y1="344" x2="1540" y2="344" stroke="#8a3b52" stroke-width="1.5"/>
+<text x="1210.0" y="366.2" text-anchor="start" font-size="15" fill="#1f1f1f">+insertTransactionFact()</text>
+<text x="1210.0" y="386.4" text-anchor="start" font-size="15" fill="#1f1f1f">+appendRiskAssessment()</text>
+<text x="1210.0" y="406.7" text-anchor="start" font-size="15" fill="#1f1f1f">+listPriorFactsForAccount()</text>
+<text x="1210.0" y="426.9" text-anchor="start" font-size="15" fill="#1f1f1f">+listRecentTransactions()</text>
+<rect x="1200" y="560" width="340" height="127" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="1370.0" y="584.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">TransactionFact</text>
+<line x1="1200" y1="594" x2="1540" y2="594" stroke="#8a3b52" stroke-width="1.5"/>
+<text x="1210.0" y="616.2" text-anchor="start" font-size="15" fill="#1f1f1f">+id, workspaceId</text>
+<text x="1210.0" y="636.5" text-anchor="start" font-size="15" fill="#1f1f1f">+sourceTransactionId</text>
+<text x="1210.0" y="656.7" text-anchor="start" font-size="15" fill="#1f1f1f">+eventTime, amount, currency</text>
+<text x="1210.0" y="677.0" text-anchor="start" font-size="15" fill="#1f1f1f">+accountRef?, deviceRef? (HMAC)</text>
+<rect x="1200" y="800" width="340" height="127" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="1370.0" y="824.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">RiskAssessment</text>
+<line x1="1200" y1="834" x2="1540" y2="834" stroke="#8a3b52" stroke-width="1.5"/>
+<text x="1210.0" y="856.2" text-anchor="start" font-size="15" fill="#1f1f1f">+assessor: Transformer v1</text>
+<text x="1210.0" y="876.5" text-anchor="start" font-size="15" fill="#1f1f1f">  (older rows: rules 1.1)</text>
+<text x="1210.0" y="896.7" text-anchor="start" font-size="15" fill="#1f1f1f">+score 0–1, threshold, decision</text>
+<text x="1210.0" y="917.0" text-anchor="start" font-size="15" fill="#1f1f1f">+factors, explanation</text>
+<rect x="800" y="760" width="330" height="107" fill="#fdf2f4" stroke="#8a3b52" stroke-width="2"/>
+<text x="965.0" y="784.0" text-anchor="middle" font-size="16" fill="#1f1f1f" font-weight="bold">WorkspaceAccess</text>
+<line x1="800" y1="794" x2="1130" y2="794" stroke="#8a3b52" stroke-width="1.5"/>
+<text x="810.0" y="816.2" text-anchor="start" font-size="15" fill="#1f1f1f">+workspace, user</text>
+<text x="810.0" y="836.5" text-anchor="start" font-size="15" fill="#1f1f1f">+role: viewer | analyst |</text>
+<text x="810.0" y="856.7" text-anchor="start" font-size="15" fill="#1f1f1f">  lead | admin</text>
+<path d="M170.0,330.0 L170.0,217.5" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#hollow)"/>
+<path d="M480.0,280.0 L520.0,176.8" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#hollow)"/>
+<path d="M660.0,280.0 L620.0,176.8" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#hollow)"/>
+<path d="M400.0,110.0 L320.0,110.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="339.1" y="82.2" width="41.8" height="25.5" fill="#f3f4f6"/>
+<text x="360.0" y="100.2" text-anchor="middle" font-size="15" fill="#1f1f1f">uses</text>
+<path d="M740.0,300.0 L800.0,140.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="735.1" y="217.2" width="49.8" height="25.5" fill="#f3f4f6"/>
+<text x="760.0" y="235.2" text-anchor="middle" font-size="15" fill="#1f1f1f">HTTPS</text>
+<path d="M965.0,176.8 L965.0,290.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="987.3" y="249.2" width="105.4" height="25.5" fill="#f3f4f6"/>
+<text x="1040.0" y="267.2" text-anchor="middle" font-size="15" fill="#1f1f1f">calls ingest</text>
+<path d="M1130.0,345.0 L1200.0,345.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<path d="M965.0,417.0 L965.0,540.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="984.1" y="467.2" width="41.8" height="25.5" fill="#f3f4f6"/>
+<text x="1005.0" y="485.2" text-anchor="middle" font-size="15" fill="#1f1f1f">uses</text>
+<path d="M1130.0,560.0 L1150.0,560.0 L1150.0,113.0 L1200.0,113.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="1129.1" y="217.2" width="41.8" height="25.5" fill="#f3f4f6"/>
+<text x="1150.0" y="235.2" text-anchor="middle" font-size="15" fill="#1f1f1f">uses</text>
+<path d="M1130.0,625.0 L1260.0,437.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="1190.1" y="507.2" width="49.8" height="25.5" fill="#f3f4f6"/>
+<text x="1215.0" y="525.2" text-anchor="middle" font-size="15" fill="#1f1f1f">reads</text>
+<path d="M1370.0,437.0 L1370.0,560.0" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="1381.2" y="527.2" width="57.7" height="25.5" fill="#f3f4f6"/>
+<text x="1410.0" y="545.2" text-anchor="middle" font-size="15" fill="#1f1f1f">stores</text>
+<path d="M1370.0,687.0 L1370.0,800.0" fill="none" stroke="#333" stroke-width="1.8"/>
+<rect x="1385.1" y="767.2" width="49.8" height="25.5" fill="#f3f4f6"/>
+<text x="1410.0" y="785.2" text-anchor="middle" font-size="15" fill="#1f1f1f">1 — *</text>
+<text x="965.0" y="885.0" text-anchor="middle" font-size="13" fill="#1f1f1f" font-style="italic">checked by the request guard of every API route</text>
+<path d="M170.0,520.0 L170.0,436.8" fill="none" stroke="#333" stroke-width="1.8" stroke-dasharray="8,6" marker-end="url(#open)"/>
+<rect x="163.4" y="482.2" width="153.1" height="25.5" fill="#f3f4f6"/>
+<text x="240.0" y="500.2" text-anchor="middle" font-size="15" fill="#1f1f1f">sets assessment of</text>
+<path d="M320,600 L400,600" stroke="#333" stroke-width="1.8" marker-start="url(#diamond)"/>
+<path d="M520,647.0 L300,760" stroke="#333" stroke-width="1.8" marker-start="url(#diamond)"/>
+</svg>
