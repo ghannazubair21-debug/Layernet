@@ -16,7 +16,7 @@ const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", axe
 export const metadata: Metadata = {
   title: "LayerNet | Financial Intelligence",
   description:
-    "Fraud investigation and financial intelligence with a transparent rules baseline and ULB benchmark replay.",
+    "Fraud investigation and financial intelligence with an account-history Transformer and ULB benchmark replay.",
 };
 
 export default function RootLayout({
