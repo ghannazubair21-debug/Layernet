@@ -21,6 +21,7 @@
  * caller's job, as everywhere in lib/server/db.
  */
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { z } from "zod";
 import { RoleSchema, WorkspaceInvitationSchema, type Role, type WorkspaceInvitation } from "@/lib/domain/contracts";
 import type { Database, Row } from "./database";
 import { appendAuditEvent } from "./repository";
@@ -356,4 +357,46 @@ export async function removeMember(
     });
     return { previousRole: target.role, via };
   });
+}
+
+// ---------------------------------------------------------------------------
+// Request bodies (routes, B3)
+// ---------------------------------------------------------------------------
+
+export const CreateInvitationRequestSchema = z
+  .object({
+    role: RoleSchema,
+    expiresInDays: z.number().int().min(INVITATION_MIN_DAYS).max(INVITATION_MAX_DAYS).optional(),
+  })
+  .strict();
+
+export const ChangeMemberRoleRequestSchema = z.object({ role: RoleSchema }).strict();
+
+/** The token travels in the body only (never a URL or header), and is never echoed back. */
+export const AcceptInvitationRequestSchema = z.object({ token: z.string().max(128) }).strict();
+
+export interface MemberDetail {
+  userId: string;
+  displayName: string;
+  role: Role;
+  disabled: boolean;
+  grantedAt: string;
+}
+
+/** Members with their role and when it was granted, for the admin members page. */
+export async function listMemberDetails(db: Database, workspaceId: string): Promise<MemberDetail[]> {
+  const { rows } = await db.query(
+    `SELECT u.id, u.display_name, u.disabled_at, m.role, m.granted_at
+     FROM memberships m JOIN users u ON u.id = m.user_id
+     WHERE m.workspace_id = $1
+     ORDER BY lower(u.display_name), u.id`,
+    [workspaceId],
+  );
+  return rows.map((row) => ({
+    userId: String(row.id),
+    displayName: String(row.display_name),
+    role: RoleSchema.parse(row.role),
+    disabled: row.disabled_at !== null && row.disabled_at !== undefined,
+    grantedAt: new Date(row.granted_at as string).toISOString(),
+  }));
 }

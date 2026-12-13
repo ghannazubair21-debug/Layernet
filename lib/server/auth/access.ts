@@ -77,6 +77,18 @@ export async function ensureUser(db: Database, identity: Identity, loadProfile?:
   });
 }
 
+/** Serialised per identity, like the first sign-in, so two requests cannot create two workspaces. */
+async function restorePersonalWorkspace(db: Database, identity: Identity, user: User): Promise<WorkspaceMembership[]> {
+  return db.transaction(async (tx) => {
+    await tx.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`layernet:user:${identity.issuer}|${identity.subject}`]);
+    const current = await listMembershipsForUser(tx, user.id);
+    if (current.length > 0) return current;
+    const workspace = await createWorkspace(tx, { name: `${user.displayName}'s workspace`.slice(0, 120) });
+    await grantMembership(tx, { workspaceId: workspace.id, userId: user.id, role: "admin", grantedBy: user.id });
+    return listMembershipsForUser(tx, user.id);
+  });
+}
+
 /**
  * Resolves which workspace this request acts in and the caller's role there.
  * A requested workspace the user is not a member of is reported as not found,
@@ -91,7 +103,12 @@ export async function resolveAccess(
   const user = await ensureUser(db, identity, loadProfile);
   if (user.disabledAt !== null) throw new AccessError(403, "This account is disabled.");
 
-  const memberships = await listMembershipsForUser(db, user.id);
+  let memberships = await listMembershipsForUser(db, user.id);
+  if (memberships.length === 0) {
+    // Someone who left or was removed from every workspace gets a new personal
+    // workspace, as on first sign-in, so they can keep working and accept invitations.
+    memberships = await restorePersonalWorkspace(db, identity, user);
+  }
   if (memberships.length === 0) throw new AccessError(403, "You are not a member of any workspace.");
 
   const selected = requestedWorkspaceId

@@ -79,6 +79,8 @@ This policy needs no change to the append-only design (migrations 0001 and 0003)
 
 Every write is origin-checked and rate-limited.
 
+**Update 2026-12-13 (B3):** `GET /api/workspace/invitations` (admin) was added for the B4 members page. A user left with no workspace gets a new personal one on their next request, so accepting needs sign-in only.
+
 ### 3.4 Migration 0005
 
 **Update 2026-12-13:** this migration is `db/migrations/0006_workspace_invitations.sql`; number 0005 went to the model assessments (PR #31). B2 implements it.
