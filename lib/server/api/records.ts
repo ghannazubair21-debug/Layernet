@@ -6,6 +6,7 @@ import { authorizeRequest } from "@/lib/server/auth/requestAccess";
 import { CaseError } from "@/lib/server/db/cases";
 import { DatabaseUnavailableError, type Database } from "@/lib/server/db/database";
 import { getDatabase } from "@/lib/server/db/neon";
+import { MemberError } from "@/lib/server/db/members";
 import { UnstorableAmountError } from "@/lib/server/db/repository";
 import { RECORDS_WRITE_POLICY, enforceLimits } from "@/lib/server/limits/policies";
 import { readBoundedJson } from "@/lib/server/readJsonBody";
@@ -86,6 +87,7 @@ export function recordsErrorResponse(error: unknown, scope: string): Response {
   }
   if (error instanceof UnstorableAmountError) return jsonResponse({ error: error.message }, 422);
   if (error instanceof CaseError) return jsonResponse({ error: error.message }, error.status);
+  if (error instanceof MemberError) return jsonResponse({ error: error.message }, error.status);
   if (error instanceof DatabaseUnavailableError) return jsonResponse({ error: "Saved records are unavailable. Retry shortly." }, 503);
   console.error(`[layernet:${scope}] request failed (${error instanceof Error ? error.name : "unknown"}).`);
   return jsonResponse({ error: "The request could not be completed. Retry shortly." }, 503);

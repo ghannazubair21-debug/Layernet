@@ -55,6 +55,31 @@ describe("first sign-in", () => {
   });
 });
 
+describe("a user left with no workspace", () => {
+  it("gets a new personal workspace instead of being locked out", async () => {
+    const id = identity();
+    const first = await resolveAccess(db, id, null, profile("Dee"));
+    await db.query("DELETE FROM memberships WHERE user_id = $1", [first.user.id]);
+    const [a, b] = await Promise.all([resolveAccess(db, id, null), resolveAccess(db, id, null)]);
+    expect(a.user.id).toBe(first.user.id);
+    expect(a.role).toBe("admin");
+    expect(a.workspace.id).not.toBe(first.workspace.id);
+    expect(a.workspace.name).toBe("Dee's workspace");
+    expect(b.workspace.id).toBe(a.workspace.id);
+    expect(a.memberships).toHaveLength(1);
+  });
+
+  it("still refuses a disabled account", async () => {
+    const id = identity();
+    const first = await resolveAccess(db, id, null);
+    await db.query("DELETE FROM memberships WHERE user_id = $1", [first.user.id]);
+    await db.query("UPDATE users SET disabled_at = now() WHERE id = $1", [first.user.id]);
+    await expect(resolveAccess(db, id, null)).rejects.toMatchObject({ status: 403 });
+    const { rows } = await db.query("SELECT count(*)::int AS n FROM memberships WHERE user_id = $1", [first.user.id]);
+    expect(rows[0].n).toBe(0);
+  });
+});
+
 describe("workspace isolation", () => {
   it("reports another user's workspace as not found", async () => {
     const owner = await resolveAccess(db, identity(), null, profile("Owner"));
