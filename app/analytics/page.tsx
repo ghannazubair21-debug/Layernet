@@ -12,6 +12,7 @@ import { BarBreakdown, DonutChart, TrendChart } from "@/components/charts";
 import { modelTrendPoints, summarizeTransactions } from "@/lib/transactionMetrics";
 import { formatScore } from "@/lib/assessmentView";
 import { useStoredTransactions } from "@/lib/useStoredTransactions";
+import ListCapNotice from "@/components/ListCapNotice";
 
 function countBy(values: (string | undefined)[]): { label: string; value: number }[] {
   const counts = new Map<string, number>();
@@ -25,7 +26,7 @@ function countBy(values: (string | undefined)[]): { label: string; value: number
 }
 
 export default function Page() {
-  const { transactions, isLoading, loadError } = useStoredTransactions();
+  const { transactions, isLoading, loadError, mode } = useStoredTransactions();
   const metrics = summarizeTransactions(transactions);
   const highPriority = transactions.filter((t) => t.risk === "High");
 
@@ -44,7 +45,9 @@ export default function Page() {
         subtitle="Summaries of stored model decisions. Historical rules decisions are counted separately and never mixed into model averages."
       />
 
-      {loadError ? <p role="alert" className="rounded-lg border border-[var(--warning)]/40 bg-[var(--warning-tint)] px-4 py-3 text-sm text-[var(--text)]">{loadError} Analytics are unavailable until the local records can be read.</p> : null}
+      <ListCapNotice mode={mode} count={transactions.length} />
+
+      {loadError ? <p role="alert" className="rounded-lg border border-[var(--warning)]/40 bg-[var(--warning-tint)] px-4 py-3 text-sm text-[var(--text)]">{loadError} Analytics are unavailable until the saved records can be read.</p> : null}
 
       <p className="ln-enter rounded-lg border-l-2 border-[var(--rose-gold)] bg-[var(--rose-tint)] px-4 py-3 text-sm text-[var(--muted-text)]">
         These summaries count stored decisions from the account-history Transformer (and any historical rules decisions,

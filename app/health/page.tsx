@@ -7,6 +7,7 @@ import PageHeader from "@/components/PageHeader";
 import Panel from "@/components/Panel";
 import { Skeleton } from "@/components/LoadingSkeleton";
 import { useStoredTransactions } from "@/lib/useStoredTransactions";
+import { recordCountText } from "@/lib/records/recordsWording";
 import { GEMINI_MODEL_ID } from "@/lib/ai-config";
 
 type ProbeState = "loading" | "ok" | "unavailable" | "error";
@@ -38,7 +39,7 @@ function noopSubscribe() {
 }
 
 export default function HealthPage() {
-  const { transactions, loadError } = useStoredTransactions();
+  const { transactions, isLoading, loadError, mode } = useStoredTransactions();
   const storage = useSyncExternalStore<ProbeState>(
     noopSubscribe,
     () => (storageProbe() ? "ok" : "unavailable"),
@@ -138,10 +139,18 @@ export default function HealthPage() {
           </span>
           <p className="layernet-label mt-3">Transaction storage</p>
           <div className="mt-2">
-            <StatusPill state={storage} okText="This browser" badText="Unavailable" />
+            {mode === "server" ? (
+              <StatusPill state={isLoading ? "loading" : loadError ? "unavailable" : "ok"} okText="Workspace database" badText="Unavailable" />
+            ) : (
+              <StatusPill state={storage} okText="This browser" badText="Unavailable" />
+            )}
           </div>
           <p className="mt-2 text-xs text-[var(--muted-text)]">
-            {loadError
+            {mode === "server"
+              ? loadError
+                ? "Saved workspace records could not be loaded; nothing was changed."
+                : `${recordCountText(mode, transactions.length)} records saved in your workspace (Postgres). Shown from the latest list request; not a continuous probe.`
+              : loadError
               ? "Saved local records could not be read; existing data was left unchanged."
               : storage === "ok"
                 ? `${transactions.length} records in local storage. No durable backend is configured.`

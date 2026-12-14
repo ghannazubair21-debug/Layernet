@@ -212,6 +212,16 @@ def build_parser() -> argparse.ArgumentParser:
     sparkov.add_argument("--preregistration", default="ml/reports/sparkov-account-transformer-prereg-v1.md")
     sparkov.add_argument("--config", default="ml/reports/sparkov-account-transformer-config-v1.json")
     sparkov.add_argument("--bundle-dir", default="models/account-transformer/sparkov-account-transformer-v1")
+
+    fyp = commands.add_parser(
+        "evaluate-sparkov-fyp",
+        help="Run the preregistered post-hoc evaluation (E2, E4, E5, E7) of the frozen Sparkov Transformer",
+    )
+    fyp.add_argument("--data-dir", default="ml/data/sparkov")
+    fyp.add_argument("--source-dir", default="ml/artifacts/sparkov-account-transformer-v1")
+    fyp.add_argument("--output-dir", default="ml/artifacts/sparkov-fyp-evaluation-v1")
+    fyp.add_argument("--preregistration", default="ml/reports/sparkov-fyp-evaluation-prereg-v1.md")
+    fyp.add_argument("--config", default="ml/reports/sparkov-fyp-evaluation-config-v1.json")
     return parser
 
 
@@ -221,6 +231,11 @@ def main() -> None:
         from .sparkov_experiment import main_from_cli
 
         main_from_cli(args)
+        return
+    if args.command == "evaluate-sparkov-fyp":
+        from .sparkov_fyp_evaluation import main_from_cli as evaluate_fyp
+
+        evaluate_fyp(args)
         return
 
     if args.command == "validate-ieee-cis":

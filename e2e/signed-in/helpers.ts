@@ -79,7 +79,7 @@ export interface ApiResult {
 }
 
 /** Calls an API route from the signed-in page itself, so cookies, Origin and Host are real. */
-export async function api(page: Page, method: "GET" | "POST", path: string, body?: unknown, headers: Record<string, string> = {}): Promise<ApiResult> {
+export async function api(page: Page, method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: unknown, headers: Record<string, string> = {}): Promise<ApiResult> {
   if (page.url() === "about:blank") await open(page, "/");
   // Session tokens live one minute; refresh so a slow test does not turn into a false 401.
   await page.evaluate(() => window.Clerk?.session?.getToken({ skipCache: true }));

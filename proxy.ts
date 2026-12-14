@@ -7,12 +7,15 @@ import { authMode, isLoopbackHost } from "@/lib/server/auth/mode";
  * API route handler checks the session and workspace permissions again on the
  * server, so a mistake here cannot by itself expose data.
  *
- * Public: the landing page and the sign-in/sign-up flows. Everything else
- * needs a Clerk session. API requests get JSON 401 instead of a redirect.
+ * Public: the landing page, the sign-in/sign-up flows and `/invite` (the
+ * invitation link page holds no data; it keeps the link while a signed-out
+ * visitor signs in, Milestone B A7). Everything else needs a Clerk session,
+ * including the accept API. API requests get JSON 401 instead of a redirect.
  */
 const underPrefix = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
-const isPublicRoute = ({ nextUrl: { pathname } }: NextRequest) =>
-  pathname === "/" || underPrefix(pathname, "/sign-in") || underPrefix(pathname, "/sign-up");
+export const isPublicPath = (pathname: string) =>
+  pathname === "/" || pathname === "/invite" || underPrefix(pathname, "/sign-in") || underPrefix(pathname, "/sign-up");
+const isPublicRoute = ({ nextUrl: { pathname } }: NextRequest) => isPublicPath(pathname);
 const isApiRoute = ({ nextUrl: { pathname } }: NextRequest) => underPrefix(pathname, "/api");
 
 const clerkGate = clerkMiddleware(async (auth, request) => {

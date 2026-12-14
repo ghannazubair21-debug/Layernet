@@ -549,6 +549,8 @@ Agents must not start the next phase automatically when the current phase fails 
 
 ## 18. Current Execution Status
 
+> **Note 2026-12-13:** the table below is the plan's original status and is kept as a historical record; it is out of date. Current status: `docs/PROJECT_PHASE_MAP_v1.md` §4 and §9 (FYP completion plan).
+
 | Phase | Current status |
 |---|---|
 | 0 — Document baseline | Drafts prepared; consistency review pending |

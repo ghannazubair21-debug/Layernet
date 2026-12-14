@@ -17,6 +17,7 @@ const PAGES = [
   { path: "/cases", name: "Cases" },
   { path: "/settings", name: "Settings" },
   { path: "/health", name: "Health" },
+  { path: "/invite", name: "Invite" },
 ] as const;
 
 // The dev server compiles each route on first visit; with parallel workers that alone can take >30 s.

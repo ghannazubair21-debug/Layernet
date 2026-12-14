@@ -24,6 +24,7 @@ import { DonutChart, TrendChart } from "@/components/charts";
 import { modelTrendPoints, summarizeTransactions } from "@/lib/transactionMetrics";
 import { formatScore } from "@/lib/assessmentView";
 import { useStoredTransactions } from "@/lib/useStoredTransactions";
+import { savedRecordPlace } from "@/lib/records/recordsWording";
 import { formatAmount } from "@/lib/currency";
 
 function shareHint(count: number, total: number) {
@@ -54,7 +55,7 @@ function greetingFor(hour: number) {
 }
 
 export default function Page() {
-  const { transactions, isLoading, loadError } = useStoredTransactions();
+  const { transactions, isLoading, loadError, mode } = useStoredTransactions();
   const [rangeIndex, setRangeIndex] = useState(0);
   // Client clock (minute resolution) — the server snapshot keeps hydration stable.
   const nowMinute = useSyncExternalStore(subscribeToClock, readClockMinute, () => 0);
@@ -228,7 +229,7 @@ export default function Page() {
           ) : recent.length === 0 ? (
             <EmptyState
               title="No saved analyses"
-              subtitle="Analyze a transaction to create a record in this browser."
+              subtitle={`Analyze a transaction to create a record ${savedRecordPlace(mode)}.`}
               action={
                 <Link href="/analysis" className="layernet-button layernet-button--primary px-4 py-2 text-sm">
                   Analyze Transaction

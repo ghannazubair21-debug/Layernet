@@ -8,6 +8,7 @@ import PageHeader from "@/components/PageHeader";
 import Panel from "@/components/Panel";
 import ThemeSettings from "@/components/ThemeSettings";
 import LegacyImportPanel from "@/components/LegacyImportPanel";
+import WorkspaceMembers from "@/components/members/WorkspaceMembers";
 import { SERVER_LIST_LIMIT } from "@/lib/records/serverRecords";
 import { useStoredTransactions } from "@/lib/useStoredTransactions";
 import { transactionService } from "@/lib/transactionService";
@@ -187,6 +188,7 @@ export default function SettingsPage() {
 
       {mode === "server" ? (
         <div className="grid gap-4 lg:grid-cols-2">
+          <WorkspaceMembers />
           <LegacyImportPanel savedTransactionIds={savedIds} />
         </div>
       ) : null}

@@ -43,6 +43,7 @@ import {
   type ThemeMode,
 } from "@/components/theme";
 import { useStoredTransactions } from "@/lib/useStoredTransactions";
+import { DEMONSTRATION_DATA_NOTICE, recordCountText, recordStoreLabel } from "@/lib/records/recordsWording";
 import { cn } from "@/lib/utils";
 
 type NavItem = { label: string; href: string; icon: typeof LayoutDashboard; also?: string[] };
@@ -132,7 +133,7 @@ function SidebarContent({
   onNavigate?: () => void;
   onOpenAssistant: () => void;
 }) {
-  const { transactions, loadError } = useStoredTransactions();
+  const { transactions, loadError, mode } = useStoredTransactions();
 
   return (
     <div className="flex h-full flex-col">
@@ -225,7 +226,7 @@ function SidebarContent({
         {!compact && (
           <p className="flex items-center gap-2 px-1 text-[11px] text-[var(--sidebar-text)]">
             <Activity aria-hidden="true" className="size-3.5 text-[var(--rose-gold)]" />
-            Local vault · <span className="ln-data">{loadError ? "unavailable" : transactions.length}</span>{" "}
+            {recordStoreLabel(mode)} · <span className="ln-data">{loadError ? "unavailable" : recordCountText(mode, transactions.length)}</span>{" "}
             {loadError ? "" : transactions.length === 1 ? "record" : "records"}
           </p>
         )}
@@ -424,8 +425,8 @@ export default function AppShell({ children, authEnabled = false }: { children: 
         </main>
         <footer className="border-t border-[var(--border)] px-4 py-4 sm:px-6 lg:px-8">
           <p className="text-xs text-[var(--muted-text)]">
-            LayerNet research prototype · model scores are not fraud probabilities; the model was evaluated on synthetic data only ·
-            benchmark replay is dataset-scoped, not live prediction.
+            LayerNet research prototype · {DEMONSTRATION_DATA_NOTICE} · model scores are not fraud probabilities; the model was
+            evaluated on synthetic data only · benchmark replay is dataset-scoped, not live prediction.
           </p>
         </footer>
       </div>
