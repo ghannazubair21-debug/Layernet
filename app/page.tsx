@@ -16,7 +16,7 @@ const tiles = [
   },
   {
     title: "Investigation History",
-    text: "Review analyses saved in this browser; no ground-truth fraud labels are inferred.",
+    text: "Review analyses saved in your workspace; no ground-truth fraud labels are inferred.",
     href: "/history",
     icon: History,
   },

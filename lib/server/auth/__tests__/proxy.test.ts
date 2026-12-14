@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { NextRequest, NextResponse } from "next/server";
 import { describe, expect, it } from "vitest";
-import { browserFacingUrl, keepSelfRewriteInternal } from "@/proxy";
+import { browserFacingUrl, isPublicPath, keepSelfRewriteInternal } from "@/proxy";
 
 const request = (url: string) => new NextRequest(url);
 const rewriteTo = (url: string) => {
@@ -50,5 +50,18 @@ describe("browserFacingUrl", () => {
   it("never follows a non-loopback Host header", () => {
     expect(browserFacingUrl(withHost("http://localhost:3000/settings", "evil.example"))).toBe("http://localhost:3000/settings");
     expect(browserFacingUrl(withHost("https://app.example/settings", "127.0.0.1:3000"))).toBe("https://app.example/settings");
+  });
+});
+
+describe("isPublicPath", () => {
+  it("keeps the invitation page public but not the accept API or any other page", () => {
+    expect(isPublicPath("/invite")).toBe(true);
+    expect(isPublicPath("/")).toBe(true);
+    expect(isPublicPath("/sign-in/factor-one")).toBe(true);
+    expect(isPublicPath("/invite/extra")).toBe(false);
+    expect(isPublicPath("/api/invitations/accept")).toBe(false);
+    expect(isPublicPath("/api/workspace/invitations")).toBe(false);
+    expect(isPublicPath("/settings")).toBe(false);
+    expect(isPublicPath("/invited")).toBe(false);
   });
 });

@@ -1,0 +1,72 @@
+{
+  "experiment_id": "sparkov-fyp-evaluation-v1",
+  "source_experiment": "sparkov-account-transformer-v1",
+  "served_seed": 42,
+  "e5": {
+    "alerts_per": 1000,
+    "thresholds": "selection-freeze.json served.review_threshold_probability and block_threshold_probability"
+  },
+  "e7": {
+    "months": [
+      "2020-06",
+      "2020-07",
+      "2020-08",
+      "2020-09",
+      "2020-10",
+      "2020-11",
+      "2020-12"
+    ],
+    "min_fraud_for_supported": 30,
+    "bootstrap_resamples": 500,
+    "bootstrap_seed": 20261213
+  },
+  "e4": {
+    "rules_commit": "91d5bf569b689b6e787e64835f319aa8049eb3e0",
+    "rules_blobs": {
+      "lib/fraudAnalysis.ts": "f10d608377bb78d9a75c29991fa1229937ab4e8b",
+      "lib/riskBands.ts": "930e741521e28fe85fb16660286bcbcf7994f7c6",
+      "lib/currency.ts": "44221161bc7aa233ccc3344c3d8d5c056a1590e7"
+    },
+    "rules_input": {
+      "currency": "USD",
+      "type": "Purchase",
+      "channel": {
+        "pos": "POS",
+        "web": "Web",
+        "unknown": null
+      },
+      "timestamp": "Sparkov clock time as ISO 8601 UTC (same assumption as the source study)"
+    },
+    "historical_thresholds": {
+      "review": 60,
+      "block": 85
+    },
+    "validation_threshold_rule": "max validation F1 over distinct rules scores; ties -> higher precision, then higher threshold",
+    "bootstrap_resamples": 500,
+    "bootstrap_seed": 20261213
+  },
+  "e2": {
+    "players": [
+      "amount",
+      "time_of_day",
+      "day_of_week",
+      "channel",
+      "history"
+    ],
+    "space": "log-odds (primary); calibrated probability (secondary)",
+    "order": "signed exact Shapley value, descending; ties -> player order above",
+    "random_baselines": [
+      "exact expectation over all 120 player orders",
+      "one uniformly random order per row"
+    ],
+    "random_seed": 20261213,
+    "subsets": [
+      "all",
+      "fraud",
+      "flagged_review_or_block"
+    ],
+    "bootstrap_resamples": 1000,
+    "bootstrap_seed": 20261213,
+    "parity_tolerance_logit": 0.0001
+  }
+}

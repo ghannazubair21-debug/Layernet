@@ -10,6 +10,8 @@ import RiskBadge from "@/components/RiskBadge";
 import TransactionTable, { type TransactionSort, type TransactionSortKey } from "@/components/TransactionTable";
 import { SkeletonRows } from "@/components/LoadingSkeleton";
 import { useStoredTransactions } from "@/lib/useStoredTransactions";
+import ListCapNotice from "@/components/ListCapNotice";
+import { savedRecordPlace } from "@/lib/records/recordsWording";
 import type { Transaction } from "@/lib/types";
 import { formatAmount } from "@/lib/currency";
 import { DECISION_HEADING, DECISION_LABELS } from "@/lib/transactionStatus";
@@ -163,7 +165,7 @@ export default function Page() {
   const [type, setType] = useState<string>("All");
   const [sort, setSort] = useState<TransactionSort>({ key: "timestamp", dir: "desc" });
   const [selected, setSelected] = useState<Transaction | null>(null);
-  const { transactions: allTransactions, isLoading, loadError } = useStoredTransactions();
+  const { transactions: allTransactions, isLoading, loadError, mode } = useStoredTransactions();
 
   const results = useMemo(() => {
     const search = q.trim().toLowerCase();
@@ -202,7 +204,9 @@ export default function Page() {
         subtitle="Review previously analyzed transactions. Select a record for full details."
       />
 
-      {loadError ? <p role="alert" className="rounded-lg border border-[var(--warning)]/40 bg-[var(--warning-tint)] px-4 py-3 text-sm text-[var(--text)]">{loadError} History is unavailable until the local records can be read.</p> : null}
+      <ListCapNotice mode={mode} count={allTransactions.length} />
+
+      {loadError ? <p role="alert" className="rounded-lg border border-[var(--warning)]/40 bg-[var(--warning-tint)] px-4 py-3 text-sm text-[var(--text)]">{loadError} History is unavailable until the saved records can be read.</p> : null}
 
       <Panel className="ln-enter" bodyClassName="p-3 sm:p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -254,7 +258,7 @@ export default function Page() {
             title={allTransactions.length === 0 ? "No saved analyses" : "No transactions found"}
             subtitle={
               allTransactions.length === 0
-                ? "Analyze a transaction to create a record in this browser."
+                ? `Analyze a transaction to create a record ${savedRecordPlace(mode)}.`
                 : "Try a different search or filter."
             }
             action={
