@@ -1,6 +1,6 @@
 # LayerNet — FYP final acceptance record v1
 
-**Date:** 2026-12-13. **Branch:** `feat/fyp-completion` (from `main` `ae8f0f6`; not committed, not merged, not deployed). **Purpose:** Plan 9 / phase map §9: what was checked for final acceptance, how, and with what result. A row is accepted only with the evidence named in it. Earlier counts (462 Vitest, 51 signed-in Playwright) are historical; the counts below are from runs on this date.
+**Date:** 2026-12-13. **Branch:** `feat/fyp-completion` (from `main` `ae8f0f6`; PR #38, not merged, not deployed). **Purpose:** Plan 9 / phase map §9: what was checked for final acceptance, how, and with what result. A row is accepted only with the evidence named in it. Earlier counts (462 Vitest, 51 signed-in Playwright) are historical; the counts below are from runs on this date.
 
 ## 1. Validation runs (2026-12-13, developer laptop)
 

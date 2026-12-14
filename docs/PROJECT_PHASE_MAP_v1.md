@@ -67,7 +67,7 @@ Every merged PR from #5 to #23 shows no failed check.
 | P-4 | Authenticated Gemini | COMPLETE | PRs #18, #19 | Owner's free-tier billing check |
 | P-5 | ML verification **and Transformer integration** | COMPLETE (2026-12-13 update; was PARTIAL) | PRs #20, #23 (verification); PRs #31–#33 (Sparkov account-history Transformer, only scoring engine, contract v2) | Model scores only USD Purchase transactions on Web, POS or no channel; trained and evaluated on synthetic data only |
 | P-6 | Research and training when qualified | BLOCKED | Same gate as R-17 | Qualified dataset |
-| P-7 | Complete system QA and E2E | COMPLETE (signed-in suite local only) | PR #21, `docs/qa/PHASE7_QA_REPORT_v1.md`; PR #25: `npm run e2e:signed-in`, 51 tests, five users, throwaway local Postgres and a separate Clerk test app | Signed-in suite does not run in CI (would need secrets in this public repository; owner decision) |
+| P-7 | Complete system QA and E2E | COMPLETE (signed-in suite local only) | PR #21, `docs/qa/PHASE7_QA_REPORT_v1.md`; PR #25: `npm run e2e:signed-in`, 51 tests at PR #25 (56 with the members spec, 2026-12-14), five users, throwaway local Postgres and a separate Clerk test app | Signed-in suite does not run in CI (would need secrets in this public repository; owner decision) |
 | P-8 | Performance, deployment, production readiness | PARTIAL | PR #22, `docs/architecture/PERFORMANCE_AND_READINESS_v1.md` | Performance done; public production is NO-GO |
 
 ## 5. Other plans
