@@ -156,6 +156,17 @@ Phase 4 case assistance (D7) is on in Production. Both assistant routes (`/api/c
 - **Billing:** the key must stay on Google's free tier (no billing on its Google project). The owner checks this in Google AI Studio; it cannot be seen from Vercel.
 - **Turn it off:** `vercel rollback` to a deployment built without the key for an instant stop, or `vercel env rm GOOGLE_GENERATIVE_AI_API_KEY production --yes` and a redeploy. Either way both routes answer 503 ("Gemini API key is not configured.") and nothing is sent.
 
+## G5: signed-in benchmark check in Production (2026-12-15, owner)
+
+Milestone B requires a signed-in, read-only check of the Benchmark page in Production (G5, DR-11). The owner signed in at `https://layernet.vercel.app` on 2026-12-15, with Production on `3c6dce6` (PR #40), opened **Benchmark**, uploaded nothing and reported the page text.
+
+- **Page opens signed in:** "ML Benchmark Replay", with the upload control ("ULB dataset CSV", no file chosen) and the limits "Maximum 5,000 rows / 2 MB"; required columns Time, Amount, V1–V28, optional Class.
+- **Scope wording is correct:** "ULB benchmark inference — not live real-world transaction prediction"; models trained and evaluated on the public ULB/Worldline dataset; scores are uncalibrated ranking scores, not fraud probabilities; ordinary transactions are scored on the Analysis page by the account-history Transformer.
+- **Footer notice (D5) shown:** demonstration system, synthetic or demonstration data only, model scores are not fraud probabilities, benchmark replay is dataset-scoped.
+- **Read only:** no file was uploaded and nothing was written. The replay itself runs only on a local installation with the Python environment (Figure 4.13); Production does not run the Python replay.
+
+Result: **G5 done.**
+
 ## Still blocking public production (not addressed by this switch)
 
 - **Clerk production instance:** it needs a custom domain, which Clerk does not allow on `*.vercel.app`. A domain may cost money, so this is the owner's decision.
