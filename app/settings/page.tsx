@@ -110,7 +110,7 @@ export default function SettingsPage() {
                 </p>
                 {cleared ? (
                   <p role="status" className="mt-3 text-sm font-medium text-[var(--success-text)]">
-                    Local vault cleared.
+                    Records in this browser deleted.
                   </p>
                 ) : confirming ? (
                   <div className="mt-3 rounded-lg bg-[var(--danger-tint)] p-3">
@@ -159,9 +159,8 @@ export default function SettingsPage() {
                 {aiConfigured === null ? "configuration unknown" : aiConfigured ? "configured" : "not configured"}
               </p>
               <p className="mt-1.5 text-xs text-[var(--muted-text)]">
-                General investigation conversation only. It cannot read saved history, attach transactions
-                automatically, or change any score. Configure with the GOOGLE_GENERATIVE_AI_API_KEY environment
-                variable.
+                Answers general questions only. It cannot read your saved transactions or change any score. If it
+                is not set up, ask your administrator.
               </p>
             </div>
           </div>
@@ -173,10 +172,10 @@ export default function SettingsPage() {
               <FlaskConical aria-hidden="true" className="size-5" />
             </span>
             <div>
-              <p className="text-sm text-[var(--text)]">ULB benchmark replay is dataset-scoped research inference.</p>
+              <p className="text-sm text-[var(--text)]">Model test results are for research, not for daily checking.</p>
               <p className="mt-1.5 text-xs text-[var(--muted-text)]">
-                Saved XGBoost and Random Forest models score only genuine ULB rows you upload. They never score
-                normal transaction-form submissions, and their scores are uncalibrated.
+                The Benchmark page re-runs two older research models on rows of a public card-fraud dataset. They
+                never check the transactions you enter in Analysis.
               </p>
               <Link href="/benchmark" className="mt-2.5 inline-block text-xs font-medium text-[var(--primary)] hover:text-[var(--primary-hover)]">
                 Open Benchmark →

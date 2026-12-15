@@ -85,15 +85,15 @@ export function legacyLocalAssessment(score: number, decision: TransactionDecisi
   };
 }
 
-/** "0.873" for a model score, "64 / 100" for a historical heuristic. */
+/** "0.873" for a model score ("< 0.001" when it rounds to zero), "64 / 100" for a historical heuristic. */
 export function formatScore(view: Pick<AssessmentView, "assessorKind" | "score" | "scoreScale"> | null): string {
   if (!view) return "—";
-  if (view.assessorKind === "model") return view.score.toFixed(3);
+  if (view.assessorKind === "model") return view.score < 0.0005 ? "< 0.001" : view.score.toFixed(3);
   return `${Math.round(view.score)} / ${view.scoreScale.max}`;
 }
 
 export function scoreMeaning(view: Pick<AssessmentView, "assessorKind">): string {
   return view.assessorKind === "model"
-    ? "Model score (0–1): Platt-calibrated on synthetic validation data; not a fraud probability for real traffic."
-    : "Historical rules heuristic (0–100); not a probability and not produced by a trained model.";
+    ? "Risk score from 0 to 1: higher means more unusual for this account. It is not the chance of fraud; the model was tested only on synthetic data."
+    : "Older rules score (0 to 100), kept as it was recorded. It is not the chance of fraud and did not come from the risk model.";
 }

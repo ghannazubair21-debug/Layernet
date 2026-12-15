@@ -145,7 +145,7 @@ function TransactionDetail({ transaction, onClose }: { transaction: Transaction;
           ) : null}
 
           <p className="text-xs text-[var(--muted-text)]">
-            Persisted fields only. Model scores are uncalibrated model outputs, not fraud probabilities; historical rules scores are shown as recorded.
+            Only what was saved is shown. A risk score shows how unusual a transaction is; it is not the chance of fraud. Older rules scores are shown as they were recorded.
           </p>
         </div>
       </div>

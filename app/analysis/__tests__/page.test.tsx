@@ -30,11 +30,14 @@ describe("transaction analysis form", () => {
     await user.click(screen.getByRole("button", { name: "Analyze Transaction" }));
 
     expect(screen.getByText("Transaction ID is required")).toBeInTheDocument();
-    expect(screen.getByText("Amount must be a finite number greater than 0")).toBeInTheDocument();
-    expect(screen.getByText("Location is required")).toBeInTheDocument();
-    expect(screen.getByText("Enter a valid timestamp")).toBeInTheDocument();
+    expect(screen.getByText("Account ID is required")).toBeInTheDocument();
+    expect(screen.getByLabelText("Account ID")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("Enter an amount greater than 0")).toBeInTheDocument();
+    expect(screen.getByText("Enter a valid date and time")).toBeInTheDocument();
+    // Location and device are optional: the risk model does not use them.
+    expect(screen.getByLabelText("Location")).not.toHaveAttribute("aria-invalid");
     expect(
-      screen.getByText("Fill the form and click Analyze to score the transaction with the trained model and see its evidence."),
+      screen.getByText("Fill in the form and press Analyze Transaction to see the risk score and the reasons for it."),
     ).toBeInTheDocument();
   });
 
@@ -47,21 +50,25 @@ describe("transaction analysis form", () => {
 
     await user.type(screen.getByLabelText("Transaction ID"), "TX-FOCUS-1");
     await user.click(screen.getByRole("button", { name: "Analyze Transaction" }));
+    expect(screen.getByLabelText("Account ID")).toHaveFocus();
+
+    await user.type(screen.getByLabelText("Account ID"), "C1");
+    await user.click(screen.getByRole("button", { name: "Analyze Transaction" }));
     expect(screen.getByLabelText("Amount")).toHaveFocus();
   });
 
-  it("rejects whitespace-only transaction IDs and locations", async () => {
+  it("rejects whitespace-only transaction and account IDs", async () => {
     const user = userEvent.setup();
     render(<Page />);
 
     await user.type(screen.getByLabelText("Transaction ID"), "   ");
+    await user.type(screen.getByLabelText("Account ID"), "   ");
     await user.type(screen.getByLabelText("Amount"), "100");
-    await user.type(screen.getByLabelText("Location"), "   ");
-    fireEvent.change(screen.getByLabelText("Timestamp", { exact: false }), { target: { value: TIMESTAMP } });
+    fireEvent.change(screen.getByLabelText("Date and time", { exact: false }), { target: { value: TIMESTAMP } });
     await user.click(screen.getByRole("button", { name: "Analyze Transaction" }));
 
     expect(screen.getByText("Transaction ID is required")).toBeInTheDocument();
-    expect(screen.getByText("Location is required")).toBeInTheDocument();
+    expect(screen.getByText("Account ID is required")).toBeInTheDocument();
     expect(screen.queryByText("Transaction saved to this browser's History.")).not.toBeInTheDocument();
   });
 
@@ -71,21 +78,26 @@ describe("transaction analysis form", () => {
     render(<Page />);
 
     await user.type(screen.getByLabelText("Transaction ID"), "TX-TEST-1");
-    await user.type(screen.getByLabelText("Account / User ID (optional)"), "C1");
+    await user.type(screen.getByLabelText("Account ID"), "C1");
     await user.type(screen.getByLabelText("Amount"), "10000");
     await user.type(screen.getByLabelText("Location"), "Lagos, NG");
-    fireEvent.change(screen.getByLabelText("Timestamp", { exact: false }), { target: { value: TIMESTAMP } });
+    fireEvent.change(screen.getByLabelText("Date and time", { exact: false }), { target: { value: TIMESTAMP } });
     await user.click(screen.getByRole("button", { name: "Analyze Transaction" }));
 
     expect(await screen.findByText("Transaction saved to this browser's History.")).toBeInTheDocument();
-    expect(screen.getByText(/Decision:/)).toHaveTextContent("Review");
+    expect(screen.getByText(/^Decision:/)).toHaveTextContent("Review");
+    expect(screen.getByText("Review: this transaction looks somewhat unusual. Check it before it goes through.")).toBeInTheDocument();
     expect(screen.getAllByText("0.610").length).toBeGreaterThan(0);
+    expect(screen.getByText("Why this score")).toBeInTheDocument();
+    // The research detail stays available, folded under "Technical details".
+    expect(screen.getByText("Technical details").closest("details")).not.toHaveAttribute("open");
     expect(screen.getByText("test-fixture-untrained-v1")).toBeInTheDocument();
     expect(screen.getByText("Test rationale.")).toBeInTheDocument();
     const body = JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body)) as { current: Record<string, unknown> };
     expect(body.current).not.toHaveProperty("riskScore");
-    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "[]") as Array<{ assessment: { score: number } | null }>;
+    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "[]") as Array<{ assessment: { score: number } | null; location?: string; accountId?: string }>;
     expect(saved[0].assessment?.score).toBe(0.61);
+    expect(saved[0]).toMatchObject({ location: "Lagos, NG", accountId: "C1" });
   });
 
   it("shows why the model could not score and saves the record as not scored", async () => {
@@ -94,19 +106,22 @@ describe("transaction analysis form", () => {
     render(<Page />);
 
     const currency = screen.getByLabelText("Currency");
-    expect(currency).toHaveValue("PKR");
+    expect(currency).toHaveValue("USD");
     expect(currency).toHaveAccessibleDescription(/never converted/);
+    await user.selectOptions(currency, "PKR");
 
     await user.type(screen.getByLabelText("Transaction ID"), "TX-CUR-UI");
+    await user.type(screen.getByLabelText("Account ID"), "C2");
     await user.type(screen.getByLabelText("Amount"), "10000");
-    await user.type(screen.getByLabelText("Location"), "Karachi, PK");
-    fireEvent.change(screen.getByLabelText("Timestamp", { exact: false }), { target: { value: TIMESTAMP } });
+    fireEvent.change(screen.getByLabelText("Date and time", { exact: false }), { target: { value: TIMESTAMP } });
     await user.click(screen.getByRole("button", { name: "Analyze Transaction" }));
 
     expect(await screen.findByText("Currency must be USD (got PKR).")).toBeInTheDocument();
-    expect(screen.getByText("Model score unavailable — no risk score was produced.")).toBeInTheDocument();
-    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "[]") as Array<{ amount: number; currency?: string; assessment: unknown }>;
+    expect(screen.getByText("No risk score: the risk model could not check this transaction.")).toBeInTheDocument();
+    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "[]") as Array<{ amount: number; currency?: string; assessment: unknown; location?: string }>;
     expect(saved).toHaveLength(1);
     expect(saved[0]).toMatchObject({ amount: 10000, currency: "PKR", assessment: null });
+    // Location was left empty: it is optional and is not saved as an empty string.
+    expect(saved[0]).not.toHaveProperty("location");
   });
 });

@@ -12,9 +12,10 @@ async function fillAndSubmit() {
   const user = userEvent.setup();
   render(<RecordsModeProvider mode="server"><Page /></RecordsModeProvider>);
   await user.type(screen.getByLabelText("Transaction ID"), "TX-SERVER-1");
+  await user.type(screen.getByLabelText("Account ID"), "C-SERVER-1");
   await user.type(screen.getByLabelText("Amount"), "250");
   await user.type(screen.getByLabelText("Location"), "Lahore");
-  fireEvent.change(screen.getByLabelText("Timestamp", { exact: false }), { target: { value: "2026-01-15T12:00" } });
+  fireEvent.change(screen.getByLabelText("Date and time", { exact: false }), { target: { value: "2026-01-15T12:00" } });
   await user.click(screen.getByRole("button", { name: "Analyze Transaction" }));
 }
 
@@ -56,11 +57,12 @@ describe("analysis form in a signed-in workspace", () => {
     vi.stubGlobal("fetch", fetchMock);
     await fillAndSubmit();
 
-    expect(await screen.findByText("Transaction scored by the model on the server and saved to your workspace.")).toBeInTheDocument();
+    expect(await screen.findByText("Checked by the risk model and saved to your workspace.")).toBeInTheDocument();
     expect(screen.getByText("Server notice.")).toBeInTheDocument();
     expect(screen.getAllByText(assessment.score.toFixed(3)).length).toBeGreaterThan(0);
     expect(screen.getByText(modelVersion)).toBeInTheDocument();
-    expect(screen.getByText(/exact Shapley values/)).toBeInTheDocument();
+    expect(screen.getByText(/Exact Shapley values/)).toBeInTheDocument();
+    expect(screen.getByText("Why this score")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith("/api/transactions", expect.objectContaining({ method: "POST" }));
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
@@ -72,7 +74,7 @@ describe("analysis form in a signed-in workspace", () => {
       vi.fn(async () => Response.json({ fact, assessment: null, model: { status: "unavailable", modelVersion: "m1", reasons }, notices: [] }, { status: 201 })),
     );
     await fillAndSubmit();
-    expect(await screen.findByText("Model score unavailable — no risk score was produced.")).toBeInTheDocument();
+    expect(await screen.findByText("No risk score: the risk model could not check this transaction.")).toBeInTheDocument();
     expect(screen.getByText(reasons[0])).toBeInTheDocument();
   });
 

@@ -152,9 +152,9 @@ export function DonutChart({
 
 export type TrendPoint = { t: number; score: number; id: string };
 
-/** Score axis description. The default is the model score (0–1, uncalibrated). */
+/** Score axis description. The default is the model's risk score (0–1). */
 export type TrendScale = { max: number; label: string; name: string; digits: number };
-export const MODEL_SCORE_SCALE: TrendScale = { max: 1, label: "Y: account-history Transformer score (0–1, uncalibrated)", name: "Model score", digits: 3 };
+export const MODEL_SCORE_SCALE: TrendScale = { max: 1, label: "Y: risk score (0 to 1)", name: "Risk score", digits: 3 };
 
 export function TrendChart({ points, height = 230, scale = MODEL_SCORE_SCALE }: { points: TrendPoint[]; height?: number; scale?: TrendScale }) {
   const { ref, width } = useElementWidth<HTMLDivElement>();

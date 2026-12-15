@@ -3,10 +3,14 @@
  * No exchange-rate conversion is performed anywhere (see docs/architecture/CURRENCY_HANDLING_v1.md).
  */
 
-/** Currencies offered by the Analysis form. PKR is the requested demo default. */
-export const SELECTABLE_CURRENCIES = ["PKR", "USD", "EUR", "GBP", "AED", "SAR"] as const;
+/**
+ * Currencies offered by the Analysis form. USD is the default because the risk model scores only USD
+ * purchases (owner decision 2026-12-16, replacing the earlier PKR demo default); other currencies are
+ * still recorded, never converted, and saved without a risk score.
+ */
+export const SELECTABLE_CURRENCIES = ["USD", "PKR", "EUR", "GBP", "AED", "SAR"] as const;
 export type SelectableCurrency = (typeof SELECTABLE_CURRENCIES)[number];
-export const DEFAULT_CURRENCY: SelectableCurrency = "PKR";
+export const DEFAULT_CURRENCY: SelectableCurrency = "USD";
 
 /** Shown wherever a record has no recorded currency (legacy records). Never assume PKR or USD. */
 export const UNKNOWN_CURRENCY_LABEL = "UNKNOWN";

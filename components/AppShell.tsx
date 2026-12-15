@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import dynamic from "next/dynamic";
+import { Show } from "@clerk/nextjs";
 import AccountControl from "@/components/AccountControl";
 import WorkspaceSwitcher from "@/components/WorkspaceSwitcher";
 import { DEV_LABS_ENABLED } from "@/lib/devLabs";
@@ -134,6 +135,14 @@ function SidebarContent({
   onOpenAssistant: () => void;
 }) {
   const { transactions, loadError, mode } = useStoredTransactions();
+  // Shown only to someone who can see records: a signed-out visitor has none.
+  const recordCounter = (
+    <p className="flex items-center gap-2 px-1 text-[11px] text-[var(--sidebar-text)]">
+      <Activity aria-hidden="true" className="size-3.5 text-[var(--rose-gold)]" />
+      {recordStoreLabel(mode)} · <span className="ln-data">{loadError ? "unavailable" : recordCountText(mode, transactions.length)}</span>{" "}
+      {loadError ? "" : transactions.length === 1 ? "record" : "records"}
+    </p>
+  );
 
   return (
     <div className="flex h-full flex-col">
@@ -223,13 +232,7 @@ function SidebarContent({
         {authEnabled && !compact && <WorkspaceSwitcher />}
         {authEnabled && <AccountControl compact={compact} />}
         {!compact && <ThemeControl />}
-        {!compact && (
-          <p className="flex items-center gap-2 px-1 text-[11px] text-[var(--sidebar-text)]">
-            <Activity aria-hidden="true" className="size-3.5 text-[var(--rose-gold)]" />
-            {recordStoreLabel(mode)} · <span className="ln-data">{loadError ? "unavailable" : recordCountText(mode, transactions.length)}</span>{" "}
-            {loadError ? "" : transactions.length === 1 ? "record" : "records"}
-          </p>
-        )}
+        {!compact && (authEnabled ? <Show when="signed-in">{recordCounter}</Show> : recordCounter)}
       </div>
     </div>
   );
@@ -425,8 +428,8 @@ export default function AppShell({ children, authEnabled = false }: { children: 
         </main>
         <footer className="border-t border-[var(--border)] px-4 py-4 sm:px-6 lg:px-8">
           <p className="text-xs text-[var(--muted-text)]">
-            LayerNet research prototype · {DEMONSTRATION_DATA_NOTICE} · model scores are not fraud probabilities; the model was
-            evaluated on synthetic data only · benchmark replay is dataset-scoped, not live prediction.
+            LayerNet research prototype · {DEMONSTRATION_DATA_NOTICE} · risk scores are not the chance of fraud; the model was
+            tested on synthetic data only.
           </p>
         </footer>
       </div>

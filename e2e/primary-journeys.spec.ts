@@ -33,16 +33,19 @@ test("analysis: validation focus, currency capture, and history details dialog",
   await expect(page.getByLabel("Transaction ID")).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByText("Transaction ID is required")).toBeVisible();
 
-  await expect(page.getByLabel("Currency")).toHaveValue("PKR");
+  // USD is preselected because it is the only currency the risk model scores; PKR is still offered.
+  await expect(page.getByLabel("Currency")).toHaveValue("USD");
+  await page.getByLabel("Currency").selectOption("PKR");
   await page.getByLabel("Transaction ID").fill("TX-E2E-PKR-1");
+  await page.getByLabel("Account ID").fill("ACC-E2E-PKR-1");
   await page.getByLabel("Amount").fill("25000");
   await page.getByLabel("Location").fill("Karachi, PK");
-  await page.getByLabel("Timestamp").fill("2026-01-15T12:00");
+  await page.getByLabel("Date and time").fill("2026-01-15T12:00");
   await page.getByRole("button", { name: "Analyze Transaction" }).click();
 
   await expect(page.getByText("Transaction saved to this browser's History.")).toBeVisible();
   // PKR is outside the model's input contract: recorded, not scored, never converted.
-  await expect(page.getByText("Model score unavailable — no risk score was produced.")).toBeVisible();
+  await expect(page.getByText("No risk score: the risk model could not check this transaction.")).toBeVisible();
 
   await gotoReady(page, "/history");
   const detailsButton = page.getByRole("button", { name: "View details for TX-E2E-PKR-1" });

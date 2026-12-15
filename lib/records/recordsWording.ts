@@ -13,7 +13,7 @@ export function savedRecordPlace(mode: RecordsMode): string {
 
 /** Short label for the sidebar record counter. */
 export function recordStoreLabel(mode: RecordsMode): string {
-  return mode === "server" ? "Workspace" : "Local vault";
+  return mode === "server" ? "Workspace" : "This browser";
 }
 
 /** True when a signed-in list reached the server's cap, so older records exist but are not listed (G6). */

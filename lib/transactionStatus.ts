@@ -9,8 +9,8 @@ import type { Transaction } from "./types";
  */
 export const DECISION_LABELS: Record<Transaction["status"], string> = {
   Cleared: "Clear",
-  Reviewed: "Needs review",
-  Flagged: "Flagged",
+  Reviewed: "Review",
+  Flagged: "Block",
   Unscored: "Not scored",
 };
 

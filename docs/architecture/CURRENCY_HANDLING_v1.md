@@ -57,8 +57,10 @@ validation set showing score distributions per currency before and after.
 ## 4. Data model
 
 * `TransactionRecord.currency?: string` — ISO 4217 alphabetic code (`^[A-Z]{3}$`), stored with the original amount.
-* New records from the Analysis form always carry a currency; the selector defaults to **PKR** and offers
-  PKR, USD, EUR, GBP, AED, SAR.
+* New records from the Analysis form always carry a currency; the selector defaults to **USD** and offers
+  USD, PKR, EUR, GBP, AED, SAR. (Until 2026-12-16 the default was PKR. It changed after the new-user review,
+  `docs/qa/NEW_USER_UX_REVIEW_v1.md`: the risk model scores USD only, so a PKR default made a newcomer's first
+  transaction unscorable. Other currencies are still recorded as entered, never converted, and saved unscored.)
 * Legacy records (saved before this change) have no `currency`. They are **not** assumed to be PKR or USD:
   storage decoding leaves the field absent and the UI shows `UNKNOWN`.
 * Storage decoding accepts any well-formed ISO code (so a later change to the selectable list does not turn
@@ -83,5 +85,5 @@ validation set showing score distributions per currency before and after.
 | Storage: currency round-trips; legacy record without currency decodes with `currency` absent; malformed currency dropped, record kept | same |
 | Aggregates exclude other-currency and unknown-currency history | same |
 | Legacy import passes a recorded currency through and maps missing to `null` | `lib/domain/__tests__/contracts.test.ts` |
-| Analysis form: currency select is labelled, defaults to PKR, selection is saved with the record | `app/analysis/__tests__/page.test.tsx` |
+| Analysis form: currency select is labelled, defaults to USD, selection is saved with the record | `app/analysis/__tests__/page.test.tsx` |
 | Browser: History/Dashboard show `PKR …` for new records and `UNKNOWN` for legacy ones | Phase 3 browser QA |

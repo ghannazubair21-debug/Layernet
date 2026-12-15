@@ -6,8 +6,6 @@ import PageHeader from "@/components/PageHeader";
 import Panel from "@/components/Panel";
 import ScoreIndicator from "@/components/ScoreIndicator";
 import AssessmentDetails, { UnavailableNotice } from "@/components/AssessmentDetails";
-import RiskBadge from "@/components/RiskBadge";
-import { RISK_FOR_DECISION } from "@/lib/assessmentView";
 import { DuplicateTransactionError, RecordsApiError } from "@/lib/records/serverRecords";
 import { useTransactionStore } from "@/lib/records/transactionStore";
 import { DEFAULT_CURRENCY, SELECTABLE_CURRENCIES, type SelectableCurrency } from "@/lib/currency";
@@ -20,7 +18,7 @@ function currentLocalDateTimeInput() {
 }
 
 /** DOM ids of the validated inputs, keyed by validation error key. */
-const FIELD_IDS = { id: "tx-id", amount: "tx-amount", location: "tx-location", timestamp: "tx-timestamp" } as const;
+const FIELD_IDS = { id: "tx-id", accountId: "tx-account", amount: "tx-amount", timestamp: "tx-timestamp" } as const;
 
 const inputClass =
   "mt-1.5 block w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm text-[var(--text)] transition-colors placeholder:text-[var(--muted-text)] hover:border-[var(--rose-soft)] focus:border-[var(--primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20";
@@ -90,9 +88,9 @@ export default function Page() {
   function validate() {
     const e: Record<string, string> = {};
     if (!id.trim()) e.id = "Transaction ID is required";
-    if (amount === "" || !Number.isFinite(amount) || amount <= 0) e.amount = "Amount must be a finite number greater than 0";
-    if (!location.trim()) e.location = "Location is required";
-    if (!timestamp || !Number.isFinite(new Date(timestamp).getTime())) e.timestamp = "Enter a valid timestamp";
+    if (!accountId.trim()) e.accountId = "Account ID is required";
+    if (amount === "" || !Number.isFinite(amount) || amount <= 0) e.amount = "Enter an amount greater than 0";
+    if (!timestamp || !Number.isFinite(new Date(timestamp).getTime())) e.timestamp = "Enter a valid date and time";
     return e;
   }
 
@@ -105,7 +103,7 @@ export default function Page() {
     setErrors(e);
     if (Object.keys(e).length) {
       // Move keyboard/screen-reader focus to the first invalid field, in form order.
-      const firstInvalid = (["id", "amount", "location", "timestamp"] as const).find((key) => e[key]);
+      const firstInvalid = (["id", "accountId", "amount", "timestamp"] as const).find((key) => e[key]);
       if (firstInvalid) document.getElementById(FIELD_IDS[firstInvalid])?.focus();
       return;
     }
@@ -118,11 +116,11 @@ export default function Page() {
     try {
       const payload: TransactionRecord = {
         transactionId: id.trim(),
-        ...(accountId.trim() ? { accountId: accountId.trim() } : {}),
+        accountId: accountId.trim(),
         amount: Number(amount),
         currency,
         type,
-        location: location.trim(),
+        ...(location.trim() ? { location: location.trim() } : {}),
         channel,
         ...(deviceId.trim() ? { deviceId: deviceId.trim() } : {}),
         timestamp: new Date(timestamp).toISOString(),
@@ -134,8 +132,8 @@ export default function Page() {
       setSaveMessage(
         store.mode === "server"
           ? saved.analysis.assessment
-            ? "Transaction scored by the model on the server and saved to your workspace."
-            : "Transaction saved to your workspace without a model score (see why above)."
+            ? "Checked by the risk model and saved to your workspace."
+            : "Saved to your workspace without a risk score (see why above)."
           : "Transaction saved to this browser's History.",
       );
       window.requestAnimationFrame(() => {
@@ -187,7 +185,7 @@ export default function Page() {
       <PageHeader
         eyebrow="Investigation"
         title="Transaction Analysis"
-        subtitle="Score a transaction with the trained account-history Transformer and review the model's own evidence."
+        subtitle="Check one transaction. The risk model compares it with this account's earlier transactions and explains the result."
       />
 
       <div className="grid gap-4 lg:grid-cols-12">
@@ -195,7 +193,7 @@ export default function Page() {
         <Panel title="Transaction details" className="ln-enter lg:col-span-5">
           <form onSubmit={handleSubmit} className="space-y-6" noValidate>
             <fieldset className="space-y-4">
-              <legend className="layernet-label mb-1">Identity</legend>
+              <legend className="layernet-label mb-1">Who and what</legend>
               <Field id="tx-id" label="Transaction ID" required error={errors.id}>
                 <input
                   id="tx-id"
@@ -211,14 +209,18 @@ export default function Page() {
 
               <Field
                 id="tx-account"
-                label="Account / User ID (optional)"
-                hint="The model reads up to 32 earlier transactions of this account (stored only as a pseudonym). Required for a model score."
+                label="Account ID"
+                required
+                hint="The risk model compares this transaction with the account's earlier ones. Stored only in coded form."
+                error={errors.accountId}
               >
                 <input
                   id="tx-account"
                   value={accountId}
                   onChange={(e) => setAccountId(e.target.value)}
-                  aria-describedby="hint-tx-account"
+                  aria-required="true"
+                  aria-invalid={Boolean(errors.accountId)}
+                  aria-describedby={errors.accountId ? "hint-tx-account err-tx-account" : "hint-tx-account"}
                   placeholder="C123456789"
                   className={inputClass}
                 />
@@ -247,7 +249,7 @@ export default function Page() {
                 <Field
                   id="tx-currency"
                   label="Currency"
-                  hint="Stored with the amount; never converted. The current model scores USD Purchase transactions on the Web or POS channel only."
+                  hint="The risk model checks USD only. Other currencies are saved without a risk score and never converted."
                 >
                   <select
                     id="tx-currency"
@@ -267,56 +269,28 @@ export default function Page() {
                   </select>
                 </Field>
 
-                <Field id="tx-type" label="Transaction Type">
-                  <select id="tx-type" value={type} onChange={(e) => setType(e.target.value)} className={inputClass}>
+                <Field id="tx-type" label="Transaction Type" hint="The risk model checks purchases only.">
+                  <select id="tx-type" value={type} onChange={(e) => setType(e.target.value)} aria-describedby="hint-tx-type" className={inputClass}>
                     <option>Purchase</option>
                     <option>Refund</option>
                     <option>Withdrawal</option>
                   </select>
                 </Field>
-              </div>
 
-              <Field id="tx-location" label="Location" required error={errors.location}>
-                <input
-                  id="tx-location"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  aria-required="true"
-                  aria-invalid={Boolean(errors.location)}
-                  aria-describedby={errors.location ? "err-tx-location" : undefined}
-                  placeholder="City, Country"
-                  className={inputClass}
-                />
-              </Field>
-            </fieldset>
-
-            <fieldset className="space-y-4">
-              <legend className="layernet-label mb-1">Context</legend>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field id="tx-channel" label="Channel">
-                  <select id="tx-channel" value={channel} onChange={(e) => setChannel(e.target.value)} className={inputClass}>
+                <Field id="tx-channel" label="Channel" hint="The risk model checks Web and POS payments.">
+                  <select id="tx-channel" value={channel} onChange={(e) => setChannel(e.target.value)} aria-describedby="hint-tx-channel" className={inputClass}>
                     <option>Web</option>
-                    <option>Mobile</option>
                     <option>POS</option>
+                    <option>Mobile</option>
                   </select>
-                </Field>
-
-                <Field id="tx-device" label="Device ID (optional)">
-                  <input
-                    id="tx-device"
-                    value={deviceId}
-                    onChange={(e) => setDeviceId(e.target.value)}
-                    placeholder="D-0001"
-                    className={inputClass}
-                  />
                 </Field>
               </div>
 
               <Field
                 id="tx-timestamp"
-                label="Timestamp"
+                label="Date and time"
                 required
-                hint="On first focus, this defaults to your current local time."
+                hint="Your local time. It fills in with the current time when you click the field."
                 error={errors.timestamp}
               >
                 <input
@@ -335,6 +309,32 @@ export default function Page() {
               </Field>
             </fieldset>
 
+            <fieldset className="space-y-4">
+              <legend className="layernet-label mb-1">Extra details (optional)</legend>
+              <p className="-mt-2 text-xs text-[var(--muted-text)]">Kept with the record for your investigation. The risk model does not use them.</p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field id="tx-location" label="Location">
+                  <input
+                    id="tx-location"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    placeholder="City, Country"
+                    className={inputClass}
+                  />
+                </Field>
+
+                <Field id="tx-device" label="Device ID">
+                  <input
+                    id="tx-device"
+                    value={deviceId}
+                    onChange={(e) => setDeviceId(e.target.value)}
+                    placeholder="D-0001"
+                    className={inputClass}
+                  />
+                </Field>
+              </div>
+            </fieldset>
+
             <div className="flex flex-wrap gap-3 border-t border-[var(--border)] pt-4">
               <button disabled={loading} type="submit" className="layernet-button layernet-button--primary px-5 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-60">
                 <ScanSearch aria-hidden="true" className="size-4" />
@@ -349,17 +349,14 @@ export default function Page() {
 
         {/* Result dossier */}
         <div ref={resultRef} className="lg:col-span-7">
-          <Panel title="Assessment dossier" className="ln-enter">
+          <Panel title="Result" className="ln-enter">
             {result ? (
               result.assessment ? (
                 <div className="space-y-5">
                   <div className="flex flex-col items-center gap-5 rounded-lg bg-[var(--surface-strong)] p-5 sm:flex-row sm:items-center">
                     <ScoreIndicator assessment={result.assessment} size={170} />
                     <div className="min-w-0 flex-1 space-y-2 text-center sm:text-left">
-                      <p className="flex items-center justify-center gap-2 text-lg font-semibold text-[var(--text)] sm:justify-start">
-                        Risk: <RiskBadge risk={RISK_FOR_DECISION[result.assessment.decision]} />
-                      </p>
-                      <p className="text-sm text-[var(--text)]">
+                      <p className="text-lg font-semibold text-[var(--text)]">
                         Decision:{" "}
                         <strong
                           className={
@@ -387,7 +384,7 @@ export default function Page() {
                   <ScanSearch aria-hidden="true" className="size-7" />
                 </span>
                 <p className="mt-4 max-w-sm text-sm text-[var(--muted-text)]">
-                  Fill the form and click Analyze to score the transaction with the trained model and see its evidence.
+                  Fill in the form and press Analyze Transaction to see the risk score and the reasons for it.
                 </p>
               </div>
             )}

@@ -35,7 +35,7 @@ describe("Settings local transaction storage", () => {
       "Local data could not be cleared. Check browser storage permissions and try again.",
     );
     expect(screen.getByText("Delete all 1 saved records? This cannot be undone.")).toBeInTheDocument();
-    expect(screen.queryByText("Local vault cleared.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Records in this browser deleted.")).not.toBeInTheDocument();
     expect(window.localStorage.getItem("layernet-transactions")).not.toBeNull();
   });
 
@@ -58,7 +58,7 @@ describe("Settings local transaction storage", () => {
     expect(screen.getByText("The saved records could not be read. Delete the local transaction store? This cannot be undone.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Yes, clear everything" }));
 
-    expect(await screen.findByText("Local vault cleared.")).toBeInTheDocument();
+    expect(await screen.findByText("Records in this browser deleted.")).toBeInTheDocument();
     expect(window.localStorage.getItem("layernet-transactions")).toBeNull();
   });
 });
