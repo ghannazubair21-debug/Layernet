@@ -25,7 +25,7 @@
 | E6 | same report; manifest `ml/artifacts/sparkov-runtime-latency-v1-run2/manifest.json` | Accepted |
 | B4 members UI and `/invite` | component and client tests; `e2e/signed-in/09-members.signed-in.ts` (invite, accept, single use, role change, remove, rejoin, leave, last admin, axe light and dark) | Accepted (3 / 3 signed-in, 13 / 13 component, client and proxy tests pass) |
 | B6 G6, G7, D5 notice | `lib/records/__tests__/recordsWording.test.tsx`; public and signed-in Playwright | Accepted |
-| B6 G5 Production check | owner action | NOT DONE (owner) |
+| B6 G5 Production check | owner action | DONE 2026-12-15: owner signed in to Production (`3c6dce6`), Benchmark page checked read only; `docs/architecture/DEPLOYMENT.md` |
 | Chapters 5 and 6, defence notes | `report/source/chapters_5_6.txt`, `report/drafts/defence-notes-v1.md` | Drafted; group review pending |
 
 ## 3. Deviations recorded during this work
