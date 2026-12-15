@@ -27,13 +27,13 @@ interface Entry {
 async function fillForm(page: Page, entry: Entry) {
   await page.getByLabel("Transaction ID").fill(entry.id);
   await expect(page.getByLabel("Transaction ID")).toHaveValue(entry.id);
-  if (entry.account !== undefined) await page.getByLabel("Account / User ID (optional)").fill(entry.account);
+  await page.getByLabel("Account ID").fill(entry.account ?? "ACC-BB-DEFAULT");
   await page.getByLabel("Amount").fill(entry.amount);
   if (entry.currency) await page.getByLabel("Currency").selectOption(entry.currency);
   if (entry.type) await page.getByLabel("Transaction Type").selectOption(entry.type);
-  await page.getByLabel("Location").fill(entry.location ?? "Test City");
+  if (entry.location !== undefined) await page.getByLabel("Location").fill(entry.location);
   if (entry.channel) await page.getByLabel("Channel").selectOption(entry.channel);
-  await page.getByLabel("Timestamp").fill(entry.timestamp ?? "2020-07-01T10:00");
+  await page.getByLabel("Date and time").fill(entry.timestamp ?? "2020-07-01T10:00");
 }
 
 async function submit(page: Page) {
@@ -56,7 +56,7 @@ test.describe("Analysis form: equivalence classes and boundary values", () => {
       await submit(page);
       await expect(page.getByLabel("Amount")).toHaveAttribute("aria-invalid", "true");
       await expect(page.getByLabel("Amount")).toBeFocused();
-      await expect(page.getByText("Amount must be a finite number greater than 0")).toBeVisible();
+      await expect(page.getByText("Enter an amount greater than 0")).toBeVisible();
       await expect(page.getByText("Transaction saved to this browser's History.")).toHaveCount(0);
     });
   }
@@ -70,10 +70,10 @@ test.describe("Analysis form: equivalence classes and boundary values", () => {
 
   test("whitespace-only required fields count as empty", async ({ page }) => {
     await gotoReady(page, "/analysis");
-    await fillForm(page, { id: "   ", amount: "10", location: "   " });
+    await fillForm(page, { id: "   ", amount: "10", account: "   " });
     await submit(page);
     await expect(page.getByText("Transaction ID is required")).toBeVisible();
-    await expect(page.getByText("Location is required")).toBeVisible();
+    await expect(page.getByText("Account ID is required")).toBeVisible();
     await expect(page.getByLabel("Transaction ID")).toBeFocused();
   });
 
@@ -81,10 +81,10 @@ test.describe("Analysis form: equivalence classes and boundary values", () => {
     await gotoReady(page, "/analysis");
     await fillForm(page, { id: "TX-BB-FIX", amount: "0" });
     await submit(page);
-    await expect(page.getByText("Amount must be a finite number greater than 0")).toBeVisible();
+    await expect(page.getByText("Enter an amount greater than 0")).toBeVisible();
     await page.getByLabel("Amount").fill("12.5");
     await submit(page);
-    await expect(page.getByText("Amount must be a finite number greater than 0")).toHaveCount(0);
+    await expect(page.getByText("Enter an amount greater than 0")).toHaveCount(0);
     await expect(page.getByText("Transaction saved to this browser's History.")).toBeVisible();
   });
 });
@@ -101,19 +101,19 @@ test.describe("Scoring through the user interface", () => {
     await submit(page);
 
     await expect(page.getByText("Transaction saved to this browser's History.")).toBeVisible();
-    await expect(page.getByText("Model score unavailable — no risk score was produced.")).toHaveCount(0);
+    await expect(page.getByText("No risk score: the risk model could not check this transaction.")).toHaveCount(0);
     await expect(page.getByText(/Decision:\s*(Clear|Review|Block)/)).toBeVisible();
     const details = page.getByRole("region", { name: "Assessment details" }).or(page.locator("section[aria-label='Assessment details']"));
     await expect(details.first()).toBeVisible();
     // The earlier purchase of the same account is listed as history used by the model.
-    await expect(details.first().getByText("TX-BB-H1")).toBeVisible();
+    await expect(details.first().getByText("TX-BB-H1", { exact: true })).toBeVisible();
   });
 
   test("a refund is saved but not scored, and the reason is shown", async ({ page }) => {
     await gotoReady(page, "/analysis");
     await fillForm(page, { id: "TX-BB-REFUND", amount: "40", currency: "USD", type: "Refund", channel: "Web", account: "ACC-BB-2" });
     await submit(page);
-    await expect(page.getByText("Model score unavailable — no risk score was produced.")).toBeVisible();
+    await expect(page.getByText("No risk score: the risk model could not check this transaction.")).toBeVisible();
     await expect(page.getByText(/Decision:\s*(Clear|Review|Block)/)).toHaveCount(0);
   });
 });

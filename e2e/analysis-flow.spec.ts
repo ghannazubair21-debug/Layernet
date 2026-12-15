@@ -33,16 +33,17 @@ test("an ineligible transaction is saved without a score and the page says why",
 
   await page.getByLabel("Transaction ID").fill("TX-E2E-1001");
   await expect(page.getByLabel("Transaction ID")).toHaveValue("TX-E2E-1001");
+  await page.getByLabel("Account ID").fill("ACC-E2E-1001");
   await page.getByLabel("Amount").fill("10000");
   await page.getByLabel("Transaction Type").selectOption("Withdrawal");
   await page.getByLabel("Location").fill("Lagos, NG");
   await page.getByLabel("Channel").selectOption("Mobile");
-  await page.getByLabel("Timestamp").fill(TIMESTAMP);
-  await expect(page.getByLabel("Timestamp")).toHaveValue(TIMESTAMP);
+  await page.getByLabel("Date and time").fill(TIMESTAMP);
+  await expect(page.getByLabel("Date and time")).toHaveValue(TIMESTAMP);
 
   await page.getByRole("button", { name: "Analyze Transaction" }).click();
 
-  await expect(page.getByText("Model score unavailable — no risk score was produced.")).toBeVisible();
+  await expect(page.getByText("No risk score: the risk model could not check this transaction.")).toBeVisible();
   await expect(page.getByText("Transaction saved to this browser's History.")).toBeVisible();
   await expect(page.getByText(/Priority score|heuristic points/)).toHaveCount(0);
   expect(chatRequests).toBe(0);

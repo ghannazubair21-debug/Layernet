@@ -6,13 +6,13 @@ const TIMESTAMP = "2026-01-15T12:00";
 
 async function fillAnalysis(page: import("@playwright/test").Page, id: string) {
   await page.getByLabel("Transaction ID").fill(id);
-  await page.getByLabel("Account / User ID (optional)").fill("ACC-RAW-778899");
+  await page.getByLabel("Account ID").fill("ACC-RAW-778899");
   await page.getByLabel("Amount").fill("10000");
   await page.getByLabel("Transaction Type").selectOption("Withdrawal");
   await page.getByLabel("Location").fill("Lagos, NG");
   await page.getByLabel("Channel").selectOption("Mobile");
-  await page.getByLabel("Device ID (optional)").fill("DEV-RAW-112233");
-  await page.getByLabel("Timestamp").fill(TIMESTAMP);
+  await page.getByLabel("Device ID").fill("DEV-RAW-112233");
+  await page.getByLabel("Date and time").fill(TIMESTAMP);
   await page.getByRole("button", { name: "Analyze Transaction" }).click();
 }
 
@@ -21,8 +21,8 @@ test("a transaction is scored on the server, saved, and still in History after a
   const id = unique("TX-UI");
   await open(page, "/analysis");
   await fillAnalysis(page, id);
-  await expect(page.getByText("Transaction saved to your workspace without a model score (see why above).")).toBeVisible();
-  await expect(page.getByText("Model score unavailable — no risk score was produced.")).toBeVisible();
+  await expect(page.getByText("Saved to your workspace without a risk score (see why above).")).toBeVisible();
+  await expect(page.getByText("No risk score: the risk model could not check this transaction.")).toBeVisible();
   // Nothing is kept in the browser for a signed-in user.
   expect(await page.evaluate(() => localStorage.getItem("layernet-transactions"))).toBeNull();
 
@@ -32,7 +32,7 @@ test("a transaction is scored on the server, saved, and still in History after a
   await expect(row).toBeVisible();
   await row.click();
   const details = page.getByRole("dialog", { name: `Details for ${id}` });
-  await expect(details.getByText("Model score unavailable — no risk score was produced.")).toBeVisible();
+  await expect(details.getByText("No risk score: the risk model could not check this transaction.")).toBeVisible();
   await expect(details.getByText(/Pseudonymised/).first()).toBeVisible();
   await expect(details).not.toContainText("ACC-RAW-778899");
   await expect(details).not.toContainText("DEV-RAW-112233");

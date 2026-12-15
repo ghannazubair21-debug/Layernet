@@ -9,7 +9,7 @@ describe("records wording (G6, G7)", () => {
     expect(savedRecordPlace("server")).toBe("in your workspace");
     expect(recordStoreLabel("server")).toBe("Workspace");
     expect(savedRecordPlace("local")).toBe("in this browser");
-    expect(recordStoreLabel("local")).toBe("Local vault");
+    expect(recordStoreLabel("local")).toBe("This browser");
   });
 
   it("marks a signed-in list as capped at the server limit only", () => {

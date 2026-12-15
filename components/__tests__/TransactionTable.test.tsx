@@ -24,9 +24,11 @@ describe("TransactionTable decision labels", () => {
 
     expect(within(table).getByText("Decision")).toBeInTheDocument();
     expect(within(table).queryByText("Status")).not.toBeInTheDocument();
-    expect(within(table).getByText("Needs review")).toBeInTheDocument();
+    // One set of decision words everywhere: the same words the Analysis result shows.
+    expect(within(table).getByText("Review")).toBeInTheDocument();
     expect(within(table).getByText("Clear")).toBeInTheDocument();
-    expect(within(table).getByText("Flagged")).toBeInTheDocument();
+    expect(within(table).getByText("Block")).toBeInTheDocument();
+    expect(within(table).queryByText("Flagged")).not.toBeInTheDocument();
     expect(screen.queryByText("Reviewed")).not.toBeInTheDocument();
   });
 
@@ -43,7 +45,7 @@ describe("TransactionTable decision labels", () => {
     const table = screen.getByRole("table");
     expect(within(table).getByText("0.610")).toBeInTheDocument();
     expect(within(table).getByText("43 / 100")).toBeInTheDocument();
-    expect(within(table).getByText("rules (hist.)")).toBeInTheDocument();
+    expect(within(table).getByText("older rules")).toBeInTheDocument();
     expect(within(table).getAllByText("Not scored").length).toBeGreaterThan(0);
   });
 

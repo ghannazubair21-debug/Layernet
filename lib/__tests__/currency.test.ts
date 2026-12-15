@@ -20,8 +20,8 @@ describe("formatAmount", () => {
     expect(formatAmount(1, "usd")).toBe(`1.00 ${UNKNOWN_CURRENCY_LABEL}`);
   });
 
-  it("validates ISO 4217 alphabetic codes and defaults the demo currency to PKR", () => {
-    expect(DEFAULT_CURRENCY).toBe("PKR");
+  it("validates ISO 4217 alphabetic codes and defaults to USD, the currency the risk model scores", () => {
+    expect(DEFAULT_CURRENCY).toBe("USD");
     expect(isCurrencyCode("PKR")).toBe(true);
     expect(isCurrencyCode("pkr")).toBe(false);
     expect(isCurrencyCode("RUPEES")).toBe(false);

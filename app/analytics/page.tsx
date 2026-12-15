@@ -50,14 +50,13 @@ export default function Page() {
       {loadError ? <p role="alert" className="rounded-lg border border-[var(--warning)]/40 bg-[var(--warning-tint)] px-4 py-3 text-sm text-[var(--text)]">{loadError} Analytics are unavailable until the saved records can be read.</p> : null}
 
       <p className="ln-enter rounded-lg border-l-2 border-[var(--rose-gold)] bg-[var(--rose-tint)] px-4 py-3 text-sm text-[var(--muted-text)]">
-        These summaries count stored decisions from the account-history Transformer (and any historical rules decisions,
-        labelled as such). There are no ground-truth fraud labels here, so this page does not report fraud rates or model
-        performance; the model&apos;s offline evaluation lives in the ML reports.
+        These charts count the decisions saved in your records. Nobody has confirmed which transactions were really fraud,
+        so this page does not show fraud rates or how accurate the model is.
       </p>
 
       <div className="grid gap-4 lg:grid-cols-12">
         <Panel
-          title="Model score trend"
+          title="Risk score trend"
           subtitle={loadError ? "Saved analyses unavailable" : `${metrics.modelScored} model-scored of ${transactions.length} · all time`}
           className="ln-enter lg:col-span-8"
         >
@@ -80,7 +79,7 @@ export default function Page() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <Panel title="Non-clear decisions" className="ln-enter">
+        <Panel title="Review and Block decisions" className="ln-enter">
           <p className="ln-data text-3xl font-semibold text-[var(--text)]">{loadError ? "—" : metrics.nonClearDecisions}</p>
           <p className="mt-2 text-xs text-[var(--muted-text)]">Stored decisions marked Review or Block.</p>
         </Panel>
@@ -94,7 +93,7 @@ export default function Page() {
             {loadError ? "History unavailable." : `Over ${metrics.modelScored} model-scored transactions; ${metrics.unscored} not scored, ${metrics.historicalRulesScored} historical rules.`}
           </p>
         </Panel>
-        <Panel title="High-priority share" className="ln-enter">
+        <Panel title="Share needing attention" className="ln-enter">
           <p className="ln-data text-3xl font-semibold text-[var(--danger)]">
             {loadError ? "—" : `${metrics.total ? Math.round((metrics.priorityCounts.High / metrics.total) * 100) : 0}%`}
           </p>
@@ -113,7 +112,7 @@ export default function Page() {
         </Panel>
 
         <Panel
-          title="High-priority watchlist"
+          title="Needs attention"
           className="ln-enter lg:col-span-4"
           actions={
             <Link href="/history" className="inline-flex items-center gap-1 text-xs font-medium text-[var(--primary)] hover:text-[var(--primary-hover)]">

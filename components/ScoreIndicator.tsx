@@ -20,7 +20,7 @@ export default function ScoreIndicator({
   const radius = 42;
   const circumference = Math.PI * radius;
   const color = DECISION_COLOR[assessment.decision];
-  const caption = assessment.assessorKind === "model" ? "Model score (0–1)" : "Historical rules score (0–100)";
+  const caption = assessment.assessorKind === "model" ? "Risk score (0 to 1)" : "Older rules score (0 to 100)";
   const text = formatScore(assessment);
 
   return (

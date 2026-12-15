@@ -89,9 +89,10 @@ test("a viewer who tries to save a transaction is told why, and nothing is saved
   const id = unique("TX-VIEWER");
   await open(page, "/analysis");
   await page.getByLabel("Transaction ID").fill(id);
+  await page.getByLabel("Account ID").fill("ACC-VIEWER-1");
   await page.getByLabel("Amount").fill("10");
   await page.getByLabel("Location").fill("Lahore, PK");
-  await page.getByLabel("Timestamp").fill("2026-01-15T12:00");
+  await page.getByLabel("Date and time").fill("2026-01-15T12:00");
   await page.getByRole("button", { name: "Analyze Transaction" }).click();
   await expect(page.getByText("Your role in this workspace does not allow this action.")).toBeVisible();
   expect(JSON.stringify((await api(page, "GET", "/api/transactions?limit=500")).body)).not.toContain(id);

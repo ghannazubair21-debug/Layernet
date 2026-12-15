@@ -81,7 +81,7 @@ export default function Page() {
       <PageHeader
         eyebrow={greeting}
         title="Dashboard"
-        subtitle="Transactions scored by the account-history Transformer. Scores are uncalibrated model outputs, not confirmed fraud labels."
+        subtitle="Your checked transactions at a glance. The risk score shows how unusual a transaction is; it is not proof of fraud."
         actions={
           <>
             <label className="flex items-center gap-2 text-xs text-[var(--muted-text)]">
@@ -140,7 +140,7 @@ export default function Page() {
       {/* Trend + risk distribution */}
       <div className="grid gap-4 lg:grid-cols-12">
         <Panel
-          title="Model score activity"
+          title="Risk score activity"
           subtitle={`${filtered.length} record${filtered.length === 1 ? "" : "s"} · ${range.label.toLowerCase()}${
             metrics.averageModelScore === null ? "" : ` · mean model score ${metrics.averageModelScore.toFixed(3)}`
           }`}
@@ -249,20 +249,20 @@ export default function Page() {
         <Panel title="System overview" className="ln-enter">
           <ul className="space-y-3 text-sm">
             <li className="flex items-center justify-between gap-3">
-              <span className="text-[var(--muted-text)]">Scoring engine</span>
-              <span className="layernet-status layernet-status--success">Account-history Transformer</span>
+              <span className="text-[var(--muted-text)]">Risk model</span>
+              <span className="layernet-status layernet-status--success">Ready</span>
             </li>
             <li className="flex items-center justify-between gap-3">
-              <span className="text-[var(--muted-text)]">Trained ML</span>
-              <span className="text-right text-xs text-[var(--text)]">Live scoring (synthetic-only evaluation); ULB replay on Benchmark</span>
+              <span className="text-[var(--muted-text)]">Tested on</span>
+              <span className="text-right text-xs text-[var(--text)]">Synthetic (made-up) data only</span>
             </li>
             <li className="flex items-center justify-between gap-3">
               <span className="text-[var(--muted-text)]">AI assistant</span>
-              <span className="text-right text-xs text-[var(--text)]">Gemini · general investigation chat</span>
+              <span className="text-right text-xs text-[var(--text)]">Answers general questions</span>
             </li>
             <li className="flex items-center justify-between gap-3">
               <span className="text-[var(--muted-text)]">Storage</span>
-              <span className="text-right text-xs text-[var(--text)]">{loadError ? "History unavailable" : `This browser · ${transactions.length} ${transactions.length === 1 ? "record" : "records"}`}</span>
+              <span className="text-right text-xs text-[var(--text)]">{loadError ? "History unavailable" : `${mode === "server" ? "Your workspace" : "This browser"} · ${transactions.length} ${transactions.length === 1 ? "record" : "records"}`}</span>
             </li>
           </ul>
           <Link href="/health" className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[var(--primary)] hover:text-[var(--primary-hover)]">
@@ -279,7 +279,7 @@ export default function Page() {
               <Activity aria-hidden="true" className="size-4" /> Transaction History
             </Link>
             <Link href="/benchmark" className="layernet-button px-4 py-2.5 text-sm">
-              <FlaskConical aria-hidden="true" className="size-4" /> ULB Benchmark Replay
+              <FlaskConical aria-hidden="true" className="size-4" /> Model test results
             </Link>
           </div>
         </Panel>

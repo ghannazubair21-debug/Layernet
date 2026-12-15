@@ -92,9 +92,9 @@ export default function HealthPage() {
           <span className="flex size-10 items-center justify-center rounded-lg bg-[var(--rose-tint)] text-[var(--primary)]">
             <ScanSearch aria-hidden="true" className="size-5" />
           </span>
-          <p className="layernet-label mt-3">Scoring engine</p>
+          <p className="layernet-label mt-3">Risk model</p>
           <p className="mt-1.5 text-lg font-semibold text-[var(--text)]">Account-history Transformer</p>
-          <p className="mt-1 text-xs text-[var(--muted-text)]">The only engine for new assessments; if its model file is missing or fails its checks, transactions are recorded as unavailable. Not probed by this page.</p>
+          <p className="mt-1 text-xs text-[var(--muted-text)]">Checks every new transaction. If it cannot load, transactions are still saved, marked &quot;Not scored&quot;. This page does not test it.</p>
         </div>
 
         <div className="layernet-card p-5">
@@ -129,7 +129,7 @@ export default function HealthPage() {
                 ? "Checking server configuration…"
                 : ai === "error"
                   ? "The configuration probe could not be reached. This does not mean the key is missing."
-                  : "Set GOOGLE_GENERATIVE_AI_API_KEY to enable the assistant."}
+                  : "The assistant is not set up. An administrator must add its API key on the server."}
           </p>
         </div>
 

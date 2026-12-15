@@ -3,20 +3,21 @@
 import React from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import type { Transaction } from "@/lib/types";
-import RiskBadge from "./RiskBadge";
 import { formatAmount } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 import { DECISION_HEADING, DECISION_LABELS } from "@/lib/transactionStatus";
 import { formatScore } from "@/lib/assessmentView";
 
-const formatter = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "UTC",
-});
+const localFormatter = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
+const utcFormatter = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
-function formatTimestamp(timestamp: string) {
-  return formatter.format(new Date(timestamp));
+/**
+ * Shown in the viewer's own time zone, as it was entered on the Analysis form; the UTC time the model
+ * reads is in the tooltip. Rows load only in the browser (after mount), so this never runs on the server.
+ */
+function TimeCell({ timestamp }: { timestamp: string }) {
+  const date = new Date(timestamp);
+  return <time dateTime={timestamp} title={`${utcFormatter.format(date)} UTC`}>{localFormatter.format(date)}</time>;
 }
 
 export type TransactionSortKey = "timestamp" | "amount";
@@ -35,7 +36,9 @@ function ScoreCell({ t }: { t: Transaction }) {
   return (
     <span title={t.assessment.assessorLabel}>
       {formatScore(t.assessment)}
-      <span className="ml-1 text-[10px] uppercase tracking-wide text-[var(--muted-text)]">{t.assessment.assessorKind === "model" ? "model" : "rules (hist.)"}</span>
+      {t.assessment.assessorKind === "model" ? null : (
+        <span className="ml-1 text-[10px] uppercase tracking-wide text-[var(--muted-text)]">older rules</span>
+      )}
     </span>
   );
 }
@@ -97,10 +100,9 @@ export default function TransactionTable({
               <SortHeader label="Transaction" />
               <SortHeader label="Amount" sortKey="amount" sort={sort} onSort={onSort} />
               {!compact && <SortHeader label="Type" />}
-              <SortHeader label="Risk" />
-              <SortHeader label="Score" />
-              <SortHeader label="Time (UTC)" sortKey="timestamp" sort={sort} onSort={onSort} />
-              {!compact && <SortHeader label={DECISION_HEADING} />}
+              <SortHeader label={DECISION_HEADING} />
+              <SortHeader label="Risk score" />
+              <SortHeader label="Time" sortKey="timestamp" sort={sort} onSort={onSort} />
             </tr>
           </thead>
           <tbody>
@@ -134,16 +136,13 @@ export default function TransactionTable({
                 </td>
                 <td className="ln-data px-4 py-3 text-[var(--text)]">{formatAmount(t.amount, t.currency)}</td>
                 {!compact && <td className="px-4 py-3 text-[var(--muted-text)]">{t.type}</td>}
-                <td className="px-4 py-3"><RiskBadge risk={t.risk} /></td>
+                <td className="px-4 py-3">
+                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", STATUS_STYLES[t.status])}>
+                    {DECISION_LABELS[t.status]}
+                  </span>
+                </td>
                 <td className="ln-data px-4 py-3 text-[var(--text)]"><ScoreCell t={t} /></td>
-                <td className="ln-data px-4 py-3 text-xs text-[var(--muted-text)]">{formatTimestamp(t.timestamp)}</td>
-                {!compact && (
-                  <td className="px-4 py-3">
-                    <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", STATUS_STYLES[t.status])}>
-                      {DECISION_LABELS[t.status]}
-                    </span>
-                  </td>
-                )}
+                <td className="ln-data px-4 py-3 text-xs text-[var(--muted-text)]"><TimeCell timestamp={t.timestamp} /></td>
               </tr>
             ))}
           </tbody>
@@ -157,7 +156,7 @@ export default function TransactionTable({
             <>
               <div className="flex items-center justify-between gap-2">
                 <span className="ln-data truncate text-sm font-medium text-[var(--text)]">{t.transactionId}</span>
-                <RiskBadge risk={t.risk} />
+                <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", STATUS_STYLES[t.status])}>{DECISION_LABELS[t.status]}</span>
               </div>
               <div className="mt-2 flex items-baseline justify-between gap-2">
                 <span className="ln-data text-lg font-semibold text-[var(--text)]">{formatAmount(t.amount, t.currency)}</span>
@@ -166,9 +165,8 @@ export default function TransactionTable({
               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted-text)]">
                 <span>{t.type}</span>
                 {t.channel ? <span>{t.channel}</span> : null}
-                <span className={cn("rounded-full px-2 py-0.5 font-medium", STATUS_STYLES[t.status])}>{DECISION_LABELS[t.status]}</span>
               </div>
-              <p className="ln-data mt-1.5 text-[11px] text-[var(--muted-text)]">{formatTimestamp(t.timestamp)} UTC</p>
+              <p className="ln-data mt-1.5 text-[11px] text-[var(--muted-text)]"><TimeCell timestamp={t.timestamp} /></p>
             </>
           );
           return (
