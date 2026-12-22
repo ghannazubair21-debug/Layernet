@@ -18,6 +18,8 @@ Version tested: branch `feat/csv-upload-review-queue`, uncommitted, based on `ma
 
 Limits: no uninterrupted full signed-in run was possible with 7.4 GB of memory. No load test and no external penetration test were done.
 
+**Update 2026-12-23:** the live check found that History, Dashboard and Analytics fail with 422 for a workspace holding rules scores saved before migration 0005. The cause is a read check that has been in `main` since PR #31. PR #44 fixes it and adds a test with such scores. After the fix: Vitest 585/585, type check, lint and build passed, signed-in files 02, 03 and 10 passed 10/10; the other signed-in files were not repeated. The deployed site has the defect until PR #44 is merged.
+
 ## 2. Checklist
 
 The percentage is the number of completed items divided by all items listed for the area. It counts items; it does not weigh their size.
@@ -25,7 +27,7 @@ The percentage is the number of completed items divided by all items listed for 
 | # | Area | Completed | % |
 |---|---|---|---|
 | 1 | Frontend and Backend | 3 of 4 | 75% |
-| 2 | Database and APIs | 3 of 4 | 75% |
+| 2 | Database and APIs | 4 of 4 | 100% |
 | 3 | Machine Learning / Transformer | 4 of 4 | 100% |
 | 4 | CSV Upload and Review Queue | 4 of 5 | 80% |
 | 5 | Research and Experiments | 3 of 6 | 50% |
@@ -36,7 +38,7 @@ The percentage is the number of completed items divided by all items listed for 
 | 10 | Defence Preparation | 1 of 2 | 50% |
 | 11 | Remaining Manual / Group Tasks | 0 of 3 | 0% |
 | 12 | Future Scope | 1 of 1 | 100% |
-| | **All** | **33 of 47** | **70%** |
+| | **All** | **34 of 47** | **72%** |
 
 ### 1. Frontend and Backend
 
@@ -54,7 +56,7 @@ The percentage is the number of completed items divided by all items listed for 
 | Completed | Migrations 0001 to 0006 live | `docs/architecture/DATABASE.md` | - |
 | Completed | Migration 0007 written and tested on throwaway databases | `db/migrations/0007_csv_upload_provenance.sql`, `npm run e2e:db-check` 22/22 | - |
 | Completed | Append-only audit, workspace isolation and grants tested | Vitest database tests | - |
-| Blocked | Migration 0007 in the hosted database | decision 5 | User approval, then rehearsal on a copy |
+| Completed | Migration 0007 live since 2026-12-22, after a local rehearsal and a snapshot | `docs/architecture/DATABASE.md` | - |
 
 ### 3. Machine Learning / Transformer
 
@@ -73,7 +75,7 @@ The percentage is the number of completed items divided by all items listed for 
 | Completed | Server route: sign-in, role, validation, one audit event per batch | `app/api/transactions/upload/route.ts` and its tests | - |
 | Completed | Real Transformer scoring; rows outside the contract get no score | `report/figures/screens/upload-result_dec2026d.png` | - |
 | Completed | Review queue and case creation | `e2e/signed-in/10-upload-queue.signed-in.ts` 3/3 | - |
-| Blocked | Release to the deployed site | nothing committed yet | User approval: commit and PR, migration 0007, merge |
+| Blocked | Release to the deployed site | PR #44 | User approval of the merge |
 
 ### 5. Research and Experiments
 

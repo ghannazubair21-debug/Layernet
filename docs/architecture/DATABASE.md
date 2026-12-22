@@ -216,6 +216,7 @@ The UI still uses browser-local history. Wiring it to these APIs, and the legacy
 - `risk_assessments_model_explained` (NOT VALID): a model assessment must have an explanation.
 - `risk_assessments_no_new_rules` (NOT VALID): a rules assessment is accepted only with `legacy_import = true`. The rules baseline no longer produces assessments.
 - Both constraints are `NOT VALID`, so existing rows (historical rules scores) are not re-checked and stay untouched; new rows are checked.
+- **Defect found in Production on 2026-12-22, fixed in PR #44.** The application contract had the same rule but also applied it when reading, so one old rules score made the transaction list fail with 422 for its workspace (History, Dashboard and Analytics) from the release of PR #31 on. Rows are now read with `StoredRiskAssessmentSchema`, and only writes use the stricter `RiskAssessmentSchema`. The tests had missed it because every test database was new.
 - A transaction the model cannot score is stored as a fact with no assessment; the API reports `modelStatus: {status: "unavailable", reasons}` for it.
 
 ## Update — 2026-12-13 (invitations and member management, migration 0006)
@@ -253,7 +254,7 @@ Milestone B step B2 (`docs/MILESTONE_B_PLAN_v1.md` §3; planned there as "migrat
 
 ## Update — 2026-12-22 (CSV upload and review queue, migration 0007; branch `feat/csv-upload-review-queue`, not merged)
 
-**Migration 0007 (`db/migrations/0007_csv_upload_provenance.sql`) is NOT applied to any Neon database yet.** It widens one CHECK so `transaction_facts.provenance_kind` also accepts `csv-upload`. No row, column, grant or other constraint changes, and the code now in production keeps working after it. Order: rehearse on a Neon branch, apply to production, then merge. Merging first would make every upload fail with a constraint error (nothing would be saved wrongly; the whole batch rolls back).
+**Migration 0007 (`db/migrations/0007_csv_upload_provenance.sql`) was applied to the Production database on 2026-12-22**, by owner approval, before the merge of PR #44. A Neon snapshot was made first. Row counts and fingerprints of all other tables were identical before and after. Neon does not support schema-only branches for this project, so the rehearsal ran on a local Postgres 18.7 whose structure was compared with Production and was identical. It widens one CHECK so `transaction_facts.provenance_kind` also accepts `csv-upload`. No row, column, grant or other constraint changes, and the code now in production keeps working after it. Code from before PR #44 cannot read a `csv-upload` row: its transaction list fails with 422 for that workspace. So do not upload CSV files from a preview before the merge, and never roll back past PR #44 once such a row exists; correct forward instead. Merging first would make every upload fail with a constraint error (nothing would be saved wrongly; the whole batch rolls back).
 
 | Method + path | Who | Notes |
 |---|---|---|

@@ -211,7 +211,12 @@ export const ModelExplanationSchema = z.object({
 });
 export type ModelExplanation = z.infer<typeof ModelExplanationSchema>;
 
-export const RiskAssessmentSchema = z.object({
+/**
+ * An assessment as it may be stored, used to read saved rows. Rows written by
+ * the rules baseline before migration 0005 are valid history and must stay
+ * readable; new rows are checked with RiskAssessmentSchema below.
+ */
+export const StoredRiskAssessmentSchema = z.object({
   id,
   workspaceId: id,
   transactionId: id,
@@ -239,9 +244,6 @@ export const RiskAssessmentSchema = z.object({
   const issue = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
   if (value.assessor.kind === "model" && value.explanation === null) issue("explanation", "A model assessment must store its model-derived explanation.");
   if (value.assessor.kind === "rules" && value.explanation !== null) issue("explanation", "Only model assessments carry a model explanation.");
-  if (value.assessor.kind === "rules" && !value.legacyImport) {
-    issue("assessor", "The rules baseline no longer produces new assessments; only imported historical rules scores may be recorded.");
-  }
   if (value.scoreScale.min >= value.scoreScale.max) issue("scoreScale", "Score scale min must be below max.");
   if (value.score < value.scoreScale.min || value.score > value.scoreScale.max) issue("score", "Score is outside its declared scale.");
   if (value.assessor.kind === "rules" && value.scoreSemantics !== "uncalibrated-heuristic") {
@@ -258,6 +260,17 @@ export const RiskAssessmentSchema = z.object({
   }
   if (value.assessedAt !== null && Date.parse(value.assessedAt) > Date.parse(value.recordedAt)) {
     issue("assessedAt", "An assessment cannot be scored after it was recorded.");
+  }
+});
+
+/** An assessment that may be written now. The same rule as the check in migration 0005. */
+export const RiskAssessmentSchema = StoredRiskAssessmentSchema.superRefine((value, ctx) => {
+  if (value.assessor.kind === "rules" && !value.legacyImport) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["assessor"],
+      message: "The rules baseline no longer produces new assessments; only imported historical rules scores may be recorded.",
+    });
   }
 });
 export type RiskAssessment = z.infer<typeof RiskAssessmentSchema>;

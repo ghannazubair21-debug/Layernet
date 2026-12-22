@@ -367,6 +367,49 @@ describe("legacy import API", () => {
   });
 });
 
+describe("scores saved by the retired rules baseline before migration 0005", () => {
+  /** Migration 0005 refuses such rows today, so its check is lifted for the insert and put back, NOT VALID, as in Production. */
+  async function oldRulesScore(factId: string, decision: "Clear" | "Review" | "Block", score: number) {
+    await state.db.exec("RESET ROLE");
+    await state.db.exec("ALTER TABLE risk_assessments DROP CONSTRAINT risk_assessments_no_new_rules");
+    await state.db.query(
+      `INSERT INTO risk_assessments (id, workspace_id, transaction_id, assessor_kind, assessor, mode, feature_schema_version,
+         input_sha256, score, score_min, score_max, score_semantics, threshold, decision, factors, limitations, assessed_at, recorded_at, legacy_import)
+       SELECT $1, workspace_id, id, 'rules', '{"kind":"rules","name":"LayerNet rules baseline","version":"v1.1"}', 'primary', 'rules-features-v1',
+         $2, $3, 0, 100, 'uncalibrated-heuristic', 60, $4, '["High amount"]', '["Not a fraud probability."]',
+         '2026-11-28T20:20:27Z', '2026-11-28T20:20:27Z', false
+       FROM transaction_facts WHERE id = $5`,
+      [randomUUID(), "a".repeat(64), score, decision, factId],
+    );
+    await state.db.exec("ALTER TABLE risk_assessments ADD CONSTRAINT risk_assessments_no_new_rules CHECK (assessor_kind <> 'rules' OR legacy_import) NOT VALID");
+    await state.db.exec("SET ROLE layernet_app");
+  }
+
+  it("stay readable in the list, the record, the review queue and a case, next to model scores", async () => {
+    const scored = await createTransaction();
+    const old = await createTransaction(tx({ currency: "PKR" })); // no model score, so the old one is its latest
+    await oldRulesScore(old.fact.id, "Block", 88);
+
+    const list = await transactions.GET(get("/api/transactions"));
+    expect(list.status).toBe(200);
+    const items = (await list.json()).items as Array<{ fact: { id: string }; latestPrimaryAssessment: Record<string, unknown> }>;
+    expect(items).toHaveLength(2);
+    expect(items.find((item) => item.fact.id === old.fact.id)?.latestPrimaryAssessment)
+      .toMatchObject({ assessor: { kind: "rules" }, score: 88, decision: "Block", legacyImport: false, explanation: null });
+    expect(items.find((item) => item.fact.id === scored.fact.id)?.latestPrimaryAssessment).toMatchObject({ assessor: { kind: "model" } });
+
+    expect((await transactionById.GET(get(`/api/transactions/${old.fact.id}`), ctx(old.fact.id))).status).toBe(200);
+    const queue = await reviewQueue.GET(get("/api/review-queue"));
+    expect(queue.status).toBe(200);
+    expect((await queue.json()).items.map((item: { fact: { id: string } }) => item.fact.id)).toContain(old.fact.id);
+
+    const opened = await cases.POST(post("/api/cases", { title: "Old score", transactionIds: [old.fact.id] }));
+    expect(opened.status).toBe(201);
+    const caseId = (await opened.json()).case.id;
+    expect((await caseById.GET(get(`/api/cases/${caseId}`), ctx(caseId))).status).toBe(200);
+  });
+});
+
 describe("CSV upload and review queue", () => {
   const uploadRows = (records: unknown) => upload.POST(post("/api/transactions/upload", { records }));
   const queueIds = async () => {

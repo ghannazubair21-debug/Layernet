@@ -15,6 +15,7 @@ import {
   AuditEventSchema,
   MembershipSchema,
   RiskAssessmentSchema,
+  StoredRiskAssessmentSchema,
   RoleSchema,
   TransactionFactSchema,
   UserSchema,
@@ -306,7 +307,7 @@ export async function getTransactionFact(db: Database, workspaceId: string, id: 
 // ---------------------------------------------------------------------------
 
 function toRiskAssessment(row: Row): RiskAssessment {
-  return RiskAssessmentSchema.parse({
+  return StoredRiskAssessmentSchema.parse({
     id: row.id,
     workspaceId: row.workspace_id,
     transactionId: row.transaction_id,
