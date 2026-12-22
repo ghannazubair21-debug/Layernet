@@ -1,10 +1,10 @@
 @CHAPTER 5|TESTING AND EVALUATION
 
 ## 5.1 Introduction
-This chapter reports how LayerNet was tested and what the evaluation shows. It has two parts that are kept apart on purpose. Sections 5.2 to 5.5 test the software: whether the application does what Chapter 3 required, enforces its security rules on the server, and remains accessible. Sections 5.6 to 5.11 evaluate the model and its explanations on data. Every number in this chapter is copied from a recorded source named next to it: a test log, a run manifest or a report generated from a manifest. The three datasets used in the project are never pooled. ULB/Worldline is anonymised real card data from two days in 2013, while PaySim and Sparkov are **simulated** data; no result here is a claim about real bank traffic or about payments in Pakistan.
+This chapter reports how LayerNet was tested and what the evaluation shows. It has two parts that are kept apart on purpose. Sections 5.2 to 5.5 test the software: whether the application does what Chapter 3 required, enforces its security rules on the server, and remains accessible. Sections 5.6 to 5.13 evaluate the model and its explanations on data. Every number in this chapter is copied from a recorded source named next to it: a test log, a run manifest or a report generated from a manifest. The three datasets used in the project are never pooled. ULB/Worldline is anonymised real card data from two days in 2013, while PaySim and Sparkov are **simulated** data; no result here is a claim about real bank traffic or about payments in Pakistan.
 
 ## 5.2 Test Strategy
-Testing follows the layers of the design in Chapter 4. Pure functions and React components are tested with Vitest; the database layer is tested against the real SQL migrations, run inside an in-process PostgreSQL (PGlite) under the same restricted database role that the application uses in production; API routes are tested end to end against that database with authentication replaced by a test identity; and browser journeys are tested with Playwright. A public Playwright suite runs in continuous integration on every pull request. A second, signed-in suite drives real Clerk sessions for five test users (viewer, analyst, lead, admin and an outsider from another workspace) against a throwaway local PostgreSQL and a separate Clerk test application; it needs credentials that must not be stored in a public repository, so it runs on the developer machine before a change that affects signed-in behaviour is merged. The Python research code has its own unit tests, which also run in continuous integration.
+Testing follows the layers of the design in Chapter 4, as Table 5.1 summarizes. Pure functions and React components are tested with Vitest; the database layer is tested against the real SQL migrations, run inside an in-process PostgreSQL (PGlite) under the same restricted database role that the application uses in production; API routes are tested end to end against that database with authentication replaced by a test identity; and browser journeys are tested with Playwright. A public Playwright suite runs in continuous integration on every pull request. A second, signed-in suite drives real Clerk sessions for five test users (viewer, analyst, lead, admin and an outsider from another workspace) against a throwaway local PostgreSQL and a separate Clerk test application; it needs credentials that must not be stored in a public repository, so it runs on the developer machine before a change that affects signed-in behaviour is merged. The Python research code has its own unit tests, which also run in continuous integration.
 
 !TABLE Test levels, tools and what each level proves
 !WIDTHS 1.3,1.4,3.8
@@ -17,41 +17,37 @@ Testing follows the layers of the design in Chapter 4. Pure functions and React 
 | Research code | Python unittest | Data intake checks, sequence contract, export parity, evaluation helpers |
 
 ## 5.3 Functional and Integration Testing
-!TABLE Results of the final validation run (13–14 December 2026)
-!WIDTHS 2.4,1.4,2.7
-| Check | Result | Note |
-| Vitest unit, component, database and route tests | 482 of 485 | The 3 failures were 5-second timeouts on a loaded laptop and passed when rerun |
-| TypeScript and ESLint | Clean | Whole project |
-| Production build | Succeeded | |
-| Python research tests | 134 run, all pass | 1 skipped |
-| Public browser tests | 41 of 41 | 6 passed on a serial rerun after first-compile timeouts |
-| Signed-in browser tests | 55 of 56 | The failure (an expired one-minute session token) passed on rerun |
+Table 5.2 gives the results of the last full validation, run on {{validation_date}} on the version of the application described in this report, which includes CSV upload and the review queue.
 
-Source: `docs/qa/FYP_ACCEPTANCE_RECORD_v1.md`. The signed-in run found one defect, fixed before this record: the invitation page ignored a second invitation link opened in the same browser tab.
+!TABLE Results of the final validation run ({{validation_date}})
+!WIDTHS 2.2,1.5,2.8
+| Check | Result | Note |
+| Vitest unit, component, database and route tests | {{vitest_result}} | {{vitest_note}} |
+| TypeScript and ESLint | {{static_result}} | Whole project |
+| Production build | {{build_result}} | {{build_note}} |
+| Python research tests | {{python_result}} | {{python_note}} |
+| Public browser tests | {{public_result}} | {{public_note}} |
+| Signed-in browser tests | {{signed_result}} | {{signed_note}} |
+
+Source: `docs/qa/FINAL_VERIFICATION_v1.md`. The CSV upload has tests at every level: the file reader (quotes, separators, dates, bad rows), the route (roles, limits, duplicates, rows outside the model's contract, one audit event per batch), the pages, and a signed-in journey from a file through the review queue to a case. One test calls the route with a score and a decision added to a row and checks that the server rejects that row. Two problems were found and corrected on the way. A batch of 100 rows took between 11 and 23 seconds with the real model, too close to the 30-second limit of a request, so batches were reduced to 25 rows. The other appeared while the screenshots for this report were taken: the Dashboard and Analytics pages said that records were stored in the browser, although signed-in records are stored in the workspace. The text was corrected and a signed-in test now checks it. {{release_note}}
 
 ## 5.4 Security and Access-Control Testing
 Authorization is tested on the server, never through the interface. For every role the signed-in suite calls each protected route directly and checks that the server allows exactly the actions that role may perform and refuses the rest, and that a user from another workspace receives "not found" rather than another workspace's data. The database tests run raw SQL as the application role to show that audit events cannot be changed or deleted, that facts and assessments cannot be edited, and that the role holds no privilege beyond its grants. Invitation tokens are 256-bit random values that are shown once; only their SHA-256 is stored, and tests check that no response, log or audit entry contains a token. Removing or demoting the last admin of a workspace is refused inside a database transaction that locks the workspace's memberships, so two concurrent requests cannot both succeed.
 
 ## 5.5 Accessibility Testing
-Every product page, the case pages, the members panel and the invitation page are scanned with axe in light and dark colour schemes, and the build fails on any serious or critical WCAG 2.1 A/AA violation. Forms use labelled controls, mark invalid fields with `aria-invalid` and connect error messages through `aria-describedby`; status and error messages use live regions so that screen readers announce them.
+Every product page, the case pages, the members panel and the invitation page are scanned with axe in light and dark colour schemes, and the test fails on any serious or critical WCAG 2.1 A/AA violation. Forms use labelled controls, mark invalid fields with `aria-invalid` and connect error messages through `aria-describedby`; status and error messages use live regions so that screen readers announce them.
 
 ## 5.6 Model Evaluation Design
-The served model is the account-history Transformer of the preregistered Sparkov study. Its design, splits and arms were frozen before the data was on disk (Chapter 4). Training used 1,097,693 card transactions from 1 January 2019 to 31 March 2020 (6,343 fraud); validation used 198,982 transactions from 1 April to 21 June 2020 (1,163 fraud); the test set is the later file, 555,719 transactions from 21 June to 31 December 2020, of which 2,145 are fraud (0.386%), over 924 cards. Every choice — the training epoch, the served seed, the calibration and both thresholds — was made on validation data and written to a frozen file before test labels were read. The additional evaluations in Sections 5.8 to 5.11 were preregistered separately (`ml/reports/sparkov-fyp-evaluation-prereg-v1.md`) and changed nothing about the model.
+The served model is the account-history Transformer of the preregistered Sparkov study. Its design, splits and arms were frozen before the data was on disk (Chapter 4). Training used 1,097,693 card transactions from 1 January 2019 to 31 March 2020 (6,343 fraud); validation used 198,982 transactions from 1 April to 21 June 2020 (1,163 fraud); the test set is the later file, 555,719 transactions from 21 June to 31 December 2020, of which 2,145 are fraud (0.386%), over 924 cards. Every choice — the training epoch, the served seed, the calibration and both thresholds — was made on validation data and written to a frozen file before test labels were read. The additional evaluations in Sections 5.8 to 5.12 were preregistered separately (`ml/reports/sparkov-fyp-evaluation-prereg-v1.md`) and changed nothing about the model.
 
 ## 5.7 Model Comparison
-!TABLE Test Average Precision on the Sparkov test set (three seeds where applicable)
-!WIDTHS 2.6,1.4,2.5
-| Model | Test AP | Note |
-| Account-history Transformer | 0.8413 ± 0.0248 | Served model is seed 42 |
-| XGBoost on history aggregates | 0.8264 | Strong non-neural baseline |
-| Transformer without history | 0.4626 | Same architecture, history masked |
-| Logistic regression, current transaction only | 0.2713 | One run |
-
-Source: `ml/reports/sparkov-account-transformer-v1.md`. Account history clearly helps: the Transformer's AP exceeds the no-history ablation by 0.379, with a seed interval of [0.320, 0.438]. The Transformer and XGBoost are **comparable**: the difference of +0.0149 has a seed interval of [−0.051, 0.081] that includes zero, so no difference is established. The project therefore does not claim that the Transformer is better than gradient boosting; it was chosen because it serves from one verified weight file inside the application and supports exact explanations of each score.
+Table 4.3 in Chapter 4 gives the test results of the four arms of the Sparkov study (source: `ml/reports/sparkov-account-transformer-v1.md`). Account history clearly helps: the Transformer's AP exceeds the no-history ablation by 0.379, with a seed interval of [0.320, 0.438]. The Transformer and XGBoost are **comparable**: the difference of +0.0149 has a seed interval of [−0.051, 0.081] that includes zero, so no difference is established. The project therefore does not claim that the Transformer is better than gradient boosting; it was chosen because it serves from one verified weight file inside the application and supports exact explanations of each score.
 
 The served model is one of the three seeds (seed 42), whose own test AP is 0.8687; the sections below evaluate that served model. Sections 5.8 to 5.12 are taken from `ml/reports/sparkov-fyp-evaluation-v1.md`, which is generated from the run manifests. Two failed or stopped runs (one out of memory, one stopped to reduce memory use) are recorded as deviations D-013 and D-014; neither wrote a result, and the validation-only choices were identical in all runs.
 
 ## 5.8 Operating Point at the Frozen Thresholds
+Table 5.3 shows how the served model behaves at the two thresholds the application uses.
+
 !TABLE Served model at the frozen thresholds on the Sparkov test set (555,719 transactions, 2,145 fraud)
 !WIDTHS 1.6,0.6,0.6,0.6,0.9,0.8,0.9,1.0
 | Threshold | TP | FP | FN | Precision | Recall | FPR | Alerts per 1,000 |
@@ -61,6 +57,8 @@ The served model is one of the three seeds (seed 42), whose own test AP is 0.868
 At the Review threshold the model would send about 3.7 of every 1,000 transactions to an analyst, of which about 0.7 would be false alerts, and it would find 78% of the fraud. Both thresholds were set on validation data, where precision was 0.876 and 0.900; precision fell on the later test file, as the Block rule's target of 0.90 was a validation target, not a guarantee. These rates hold for Sparkov's prevalence of 0.39% and would change with a different fraud rate.
 
 ## 5.9 Stability over Time
+Table 5.4 divides the test period into calendar months.
+
 !TABLE Test Average Precision of the served model by month (95% account bootstrap)
 !WIDTHS 1.0,1.0,0.8,1.0,1.8
 | Month | Transactions | Fraud | AP | 95% interval |
@@ -75,7 +73,7 @@ At the Review threshold the model would send about 3.7 of every 1,000 transactio
 Every month had at least 30 fraud cases, the preregistered minimum. AP stayed between 0.80 and 0.92 over the six months after training ended, and the intervals overlap; no trend test was preregistered and no trend is claimed. The data are simulated, so this does not show how a model would age on real traffic.
 
 ## 5.10 Comparison with the Retired Rules Engine
-The rules engine that LayerNet used before the Transformer was recovered byte for byte from the Git history and run unchanged as TypeScript on the same test set, offline only; it was not restored to the application. Its threshold for comparison was chosen on validation data (maximum F1, a score of 36) and frozen before any test result was computed.
+The rules engine that LayerNet used before the Transformer was recovered byte for byte from the Git history and run unchanged as TypeScript on the same test set, offline only; it was not restored to the application. Its threshold for comparison was chosen on validation data (maximum F1, a score of 36) and frozen before any test result was computed. Table 5.5 compares the two.
 
 !TABLE Retired rules engine and served Transformer on the same Sparkov test set
 !WIDTHS 2.4,0.8,0.8,0.8,0.9,0.9
@@ -87,7 +85,7 @@ The rules engine that LayerNet used before the Transformer was recovered byte fo
 The difference in AP is 0.824 with an account-bootstrap interval of [0.805, 0.839]. On Sparkov the rules score never exceeded 56, so its original thresholds flagged nothing; at its best validation threshold it raised about 29.5 alerts per 1,000 transactions with 5% precision. The rules were written for a different purpose and were never fitted to Sparkov, so this shows how far a hand-written score is from a learned one on this data, not that rules engines in general perform this way.
 
 ## 5.11 Faithfulness of the Explanations
-Each score is explained by exact Shapley values over five groups: amount, time of day, day of week, channel and account history. The test asked whether removing groups in the order the explanation ranks them changes the model's output faster than removing them in a random order (deletion), and whether adding them in that order recovers it faster (insertion). Removal uses the same masking as the served model, and the comparison is with the exact average over all 120 possible orders. The explained scores reproduced the stored test scores to within 2.4 × 10⁻⁷, and the Shapley values summed exactly to the score difference.
+Each score is explained by exact Shapley values over five groups: amount, time of day, day of week, channel and account history. The test asked whether removing groups in the order the explanation ranks them changes the model's output faster than removing them in a random order (deletion), and whether adding them in that order recovers it faster (insertion). Removal uses the same masking as the served model, and the comparison is with the exact average over all 120 possible orders. The explained scores reproduced the stored test scores to within 2.4 × 10⁻⁷, and the Shapley values summed exactly to the score difference. Table 5.6 gives the gains.
 
 !TABLE Deletion and insertion gain of the Shapley order over random orders (log-odds; 95% bootstrap)
 !WIDTHS 2.0,1.0,1.8,1.8
@@ -99,6 +97,8 @@ Each score is explained by exact Shapley values over five groups: amount, time o
 The Shapley order beat the random average for almost every transaction (99.6% to 100% of rows) and by the widest margin on the flagged transactions an analyst would see. This is expected from exact Shapley values unless the groups interact strongly, so the result shows that the explanation is consistent with the model; it does not show that the explanations help analysts, which would need a user study.
 
 ## 5.12 Runtime Cost
+Table 5.7 gives the time needed to score one transaction, with and without its explanation.
+
 !TABLE Inference time in the TypeScript application on one laptop (milliseconds, p50 / p95)
 !WIDTHS 1.4,2.2,2.6
 | Earlier transactions | Forward pass | Score with explanation |
@@ -109,17 +109,36 @@ The Shapley order beat the random average for almost every transaction (99.6% to
 
 Measured with Node 24 on an AMD Ryzen 5 7430U laptop with 7.4 GiB of memory, after warm-up, with 200 forward passes and 50 explained scores per history length. The explanation needs 33 to 64 forward passes, which is why it costs far more than one prediction. Loading and verifying the model bundle took 12.6 ms (p50). The figures exclude database, network and authentication time and come from one machine, so they are not a throughput claim.
 
-## 5.13 Summary
-The software tests show that LayerNet enforces its permissions on the server, isolates workspaces, keeps an append-only audit trail and remains accessible. On simulated Sparkov data the served model finds about three quarters of fraud while sending fewer than four of every 1,000 transactions for review, holds its accuracy over six later months, is far stronger than the retired rules engine, and is comparable to, not better than, XGBoost. Its explanations are faithful to the model, and an explained score takes about 0.1 to 0.2 seconds on a laptop.
+## 5.13 Checks on the Earlier Offline Results
+Three questions about the earlier offline experiments had been left open in the research records. They were answered from the saved models and scores, without training anything. The test data had already been used when these checks were made, so they explain results and are not new evidence of performance. The source is `ml/reports/open-question-diagnostics-v1.md`.
 
-@CHAPTER 6|CONCLUSION AND FUTURE WORK
+**How certain are the ULB results?** The ULB test split holds only 74 frauds. Table 5.8 gives 95% intervals from 2,000 bootstrap samples that keep the numbers of fraud and legitimate rows fixed. {{ulb_text}}
+
+!TABLE Uncertainty of the ULB test results (74 frauds; 95% stratified bootstrap)
+!WIDTHS 2.2,1.8,2.4
+| Model | Average Precision | 95% interval |
+| Random Forest | {{rf_ap}} | {{rf_ci}} |
+| XGBoost | {{xgb_ap}} | {{xgb_ci}} |
+| Weighted ensemble | {{ens_ap}} | {{ens_ci}} |
+| Isolation Forest | {{if_ap}} | {{if_ci}} |
+
+**What does the PaySim Transformer flag?** All three seeds flag exactly the same 2,376 of the 4,250 test frauds. The pattern is simple. Every flagged fraud goes to a recipient with no earlier transactions, and is either a transfer (all 2,125 of them) or a cash-out of at least 714,218.48. All 1,564 frauds whose recipient has some history are missed. At its threshold the model therefore behaves like a short rule about the simulator, which explains why the seeds agree so closely and is a further reason not to read the PaySim results as evidence about real payments.
+
+**Why do two seeds of the PaySim ablation give identical results?** The current-only models of seeds 42 and 2026 have different weights, but no two test rows are ordered in opposite ways by them, so every ranking metric is the same. Seed 123 gives the amount a small negative weight instead of a positive one and therefore ranks differently. The identical numbers are not a copying error, but they mean that the three seeds carry less independent information than their number suggests.
+
+## 5.14 Summary
+The software tests show that LayerNet enforces its permissions on the server, isolates workspaces, keeps an append-only audit trail and remains accessible, and that a file of transactions passes through the same checks and the same model as a single one. On simulated Sparkov data the served model finds about three quarters of fraud while sending fewer than four of every 1,000 transactions for review. Its monthly Average Precision stayed between 0.80 and 0.92 over the following six months. It is far stronger than the retired rules engine and comparable to, not better than, XGBoost. Its explanations are faithful to the model, and an explained score takes about 0.1 to 0.2 seconds on a laptop.
+
+@CHAPTER 6|CONCLUSION AND FUTURE SCOPE
 
 ## 6.1 Conclusion
-LayerNet set out to help an analyst find the few suspicious transactions among many and to explain each score honestly. The project delivered this as a reproducible, explainable and audited serving and investigation pipeline rather than as a new state-of-the-art model. An account-history Transformer was trained under a preregistered protocol on the simulated Sparkov card dataset, exported as one weight file whose hash is pinned, and evaluated inside the TypeScript application itself, where a parity test ties it to the trained PyTorch model. Every score the application records carries an exact Shapley explanation over five groups of inputs and the effect of each earlier transaction of the account, and analysts work with these scores in role-based workspaces with cases, invitations and an append-only audit trail.
+LayerNet set out to help an analyst find the few suspicious transactions among many and to explain each score honestly. The project delivered this as a reproducible, explainable and audited serving and investigation pipeline rather than as a new state-of-the-art model. An account-history Transformer was trained under a preregistered protocol on the simulated Sparkov card dataset, exported as one weight file whose hash is pinned, and evaluated inside the TypeScript application itself, where a parity test ties it to the trained PyTorch model. Every score the application records carries an exact Shapley explanation over five groups of inputs and the effect of each earlier transaction of the account, and analysts work with these scores in role-based workspaces: they upload or enter transactions, take the most urgent ones from a review queue and document their conclusions in cases, with an append-only audit trail.
 
 The evidence supports three statements and no more. First, account history matters: on the later Sparkov test file the Transformer's Average Precision was 0.841 against 0.463 for the same model without history. Second, the Transformer is comparable to, not better than, gradient boosting on hand-made history features: the difference of 0.015 has an interval that includes zero. Third, the serving pipeline is faithful to what was trained and evaluated: the same weights, the same feature definition, thresholds chosen only on validation data, and explanations that are exact for the model that produced the score. All of this rests on simulated data. Nothing in this report shows how LayerNet would perform on real transactions.
 
 ## 6.2 Limitations
+Table 6.1 lists the limitations that matter most when the results or the system are judged.
+
 !TABLE Main limitations of the delivered system and its evaluation
 !WIDTHS 1.6,4.9
 | Area | Limitation |
@@ -129,13 +148,25 @@ The evidence supports three statements and no more. First, account history matte
 | Comparison | The Transformer is not shown to beat XGBoost; the comparison rests on one simulated dataset and three seeds. |
 | Explanations | Faithfulness was measured against the model (Section 5.11); no study with analysts was done, so usefulness to people is not established. |
 | Labels | The system records analysts' case conclusions but does not use them to retrain or evaluate the model. |
-| Deployment | The demonstration runs on a Clerk development instance and a single database for all environments; public production is not approved (NO-GO). Lists show at most 500 records; import batches cannot be rolled back. |
+| Deployment | The demonstration runs on a Clerk development instance and a single database for all environments; public production is not approved (NO-GO). Lists show at most 500 records, and uploaded or imported batches cannot be rolled back. |
+| CSV upload and queue | A file holds at most 1,000 transactions. Uploading older transactions later does not rescore newer ones already saved. An analyst can take a transaction out of the review queue only by putting it in a case, and only a lead or admin can close a case. |
 | Testing | The signed-in browser suite runs only on the developer machine, because it needs credentials that cannot be stored in the public repository. |
 
-## 6.3 Future Work
-- **Representative data.** Evaluate on real or representative labelled transaction histories, with a fresh preregistration, before any claim about real traffic. For Pakistan this would need local payment data, PKR amounts and channels such as mobile wallets and Raast, and a review of State Bank of Pakistan requirements; none of this was in scope.
-- **Analyst study.** Test whether the explanations help analysts decide faster or better, with a small controlled study.
-- **Learning from outcomes.** Use confirmed case conclusions as labels to monitor drift and, later, to retrain under a documented protocol.
-- **Wider coverage.** Extend the input contract to other currencies, transaction types and counterparties, which needs new training data rather than new code alone.
-- **Production readiness.** Move to a Clerk production instance, separate the databases per environment, finalise the data-retention policy, add monitoring and backups, and run the signed-in suite in continuous integration once the main branch is protected.
-- **Export and deletion.** Build the deferred audited export and hard-deletion paths of the data contract.
+## 6.3 Future Scope
+The items in Table 6.2 are proposals. None of them is built or evaluated, and no result is implied. They are ordered by how much they would add for the effort, and each builds on something the system already has.
+
+!TABLE Proposed future scope, in recommended order
+!WIDTHS 1.7,2.9,1.9
+| Proposal | Why it matters | What it needs |
+| Learning from case outcomes | Closed cases already record confirmed fraud, not fraud or inconclusive. Comparing them with the model's decisions would give the first evidence from real use. | Enough closed cases and a written rule for when a case counts as a label. |
+| Analyst study of the explanations | Section 5.11 shows that the explanations match the model, not that they help people. A small controlled study would test this. | Volunteers, ethics approval and prepared cases. |
+| Drift monitoring | It would warn when new transactions stop resembling the training data. | A preregistered measure and alert limit. |
+| Automatic feed from a payment system | Transactions would arrive by API, which removes the file step. | Client keys, protection against repeated delivery and separate rate limits. |
+| Evaluation on an unseen dataset | Every PaySim period has already been used, so the temporal finding has not been repeated on unseen data. | A qualified public dataset and a new preregistration. |
+| Links between accounts | Accounts that share a recipient or device can reveal mule accounts. A graph model could be studied later. | Data that contains recipients or devices, and a privacy review. |
+| Wider input coverage | Only USD purchases can be scored today. PKR, transfers and mobile wallets matter in Pakistan. | Representative labelled data and a review of State Bank of Pakistan requirements. New code alone is not enough. |
+| Alert budget setting | A team could choose how many alerts it can handle and see the precision and recall that go with that choice. | The trade-off measured on validation data, and an audited setting. |
+
+The first, third and last proposals need no new data source and no paid service, so they are the most realistic next steps for a student team. Before any public use, the system also needs a production sign-in instance, a separate database for each environment, a final retention policy, monitoring and backups, and the audited export and deletion paths of the data contract.
+
+Three ideas were considered and rejected. Converting other currencies to US dollars would give every transaction a score, but the model has never seen such data, so the score would mean nothing. Blocking payments automatically is not justified by a test on simulated data. Retraining automatically on analysts' decisions would learn from biased labels, because analysts mostly see transactions the model has already flagged.

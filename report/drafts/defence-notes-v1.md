@@ -1,10 +1,10 @@
-# LayerNet — viva / defence notes v1 (draft, 2026-12-13)
+# LayerNet — viva / defence notes v1 (draft, updated 2026-12-22)
 
 For the group's preparation. Every number names its source; if a source and this file disagree, the source wins. Nothing here is a claim about real bank traffic: ULB is anonymised real card data from two days in 2013; PaySim and Sparkov are **simulated**.
 
 ## 1. One-paragraph contribution
 
-LayerNet is a reproducible, explainable and audited **serving and investigation pipeline** for transaction fraud triage: a preregistered account-history Transformer trained on synthetic Sparkov card data is exported with pinned hashes and evaluated in the TypeScript application itself, every score carries an exact Shapley explanation and history evidence, and analysts work cases in role-based, audited workspaces. The contribution is the pipeline and the honesty of its evidence, not a new state-of-the-art model.
+LayerNet is a reproducible, explainable and audited **serving and investigation pipeline** for transaction fraud triage: a preregistered account-history Transformer trained on synthetic Sparkov card data is exported with pinned hashes and evaluated in the TypeScript application itself, every score carries an exact Shapley explanation and history evidence, and analysts upload or enter transactions, take the urgent ones from a review queue and work cases in role-based, audited workspaces. The contribution is the pipeline and the honesty of its evidence, not a new state-of-the-art model.
 
 ## 2. Questions to expect
 
@@ -22,6 +22,12 @@ LayerNet is a reproducible, explainable and audited **serving and investigation 
 | How fast is it? | One laptop (Ryzen 5 7430U): forward pass ~2–3 ms; score + explanation p50 82 ms (1 earlier transaction) to 185 ms (32). Excludes DB/network; not a throughput claim. | same |
 | Does it work in Pakistan / on PKR / Raast? | Not evaluated. Future work only, needing real or representative data, PKR handling and regulatory review. | Chapter 6 |
 | Why synthetic data? | No public real dataset with account histories and labels was available to the project; PaySim lacked repeat senders; Sparkov has full card timelines. | prereg §"Why this experiment" |
+| Must an analyst type every transaction? | No. A CSV file of up to 1,000 rows (1 MB) goes through the same validation, permission checks, audit log and model as a typed one. Rows the model cannot score (other currency, no account, other type or channel) are saved without a score and with the reason. | `docs/architecture/DATA_CONTRACT_v1.md` §10 |
+| How does an analyst know what to look at first? | The review queue lists transactions whose latest decision is Block or Review and that are in no case, Block first, then by score, each with its main reason. | `lib/server/db/repository.ts` (`listReviewQueue`) |
+| What did the PaySim Transformer learn? | At its threshold, something close to a short rule about the simulator: it flags frauds to a recipient with no history that are transfers, or cash-outs of at least 714,218.48. It misses all 1,564 frauds whose recipient has history. Found after the test set was opened, so descriptive only. | `ml/reports/open-question-diagnostics-v1.md` |
+| Two PaySim seeds have identical metrics. A copying error? | No. The two models have different weights but never order two test rows in opposite ways, so every ranking metric is equal. | same |
+| How sure are the ULB results? | The test split has only 74 frauds; the 95% bootstrap intervals are in the source. | same |
+| What would you do next? | The ordered list in Section 6.3: first learning from the outcomes of closed cases, then a user study of the explanations and drift monitoring. None of it is built. | `docs/FUTURE_SCOPE_v1.md` |
 | Security? | Clerk sessions; every API route re-checks session, workspace membership and permission on the server; origin checks; Postgres-backed rate limits; append-only audit events; database role without DDL. | `docs/architecture/` |
 | Is it in production? | It runs on Vercel and Neon for demonstration, but **public production is NO-GO** (Clerk development instance, D5 retention, owner-credential cleanup). | `PERFORMANCE_AND_READINESS_v1.md`, DR-09 |
 
@@ -31,6 +37,7 @@ LayerNet is a reproducible, explainable and audited **serving and investigation 
 - "The model detects fraud in real transactions / in Pakistan" — never tested.
 - "The score is the probability of fraud."
 - "Explanations help analysts" — no user study.
+- "The CSV upload was tested with bank data" — only made-up and synthetic files were used.
 - ULB, PaySim and Sparkov numbers in one table as if comparable — different data, splits and targets.
 
 ## 4. Group tasks (manual; not done by the agent)

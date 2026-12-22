@@ -122,3 +122,15 @@ Items 1 and 2 do not depend on item 3. R-9 to R-15 need no rework.
 | Chapters 5 and 6, acceptance record, defence notes | E2–E7, validation | Every number traceable to a manifest or test log; ULB, PaySim and Sparkov separate; synthetic data stated; no claim that the Transformer beats XGBoost; Pakistan only as future work | Cross-check table of numbers against manifests | Drafted 2026-12-14 (`report/source/chapters_5_6.txt`, `report/drafts/defence-notes-v1.md`); group review pending |
 | Group tasks: Turnitin, signatures, cover date | People | Done by the group | Not an agent task | Blocked (manual) |
 | E1, E3, B5 export, case-outcome labels, monitoring dashboard, other model families, LIME, PKR scoring, bank integrations, Clerk production, public launch | — | — | — | Excluded by the owner (2026-12-13) |
+
+## 10. Final development (2026-12-22)
+
+**Basis:** owner's "Final Development & FYP Completion" prompt, `main` `84de5f1`, branch `feat/csv-upload-review-queue` (not merged).
+
+| Task | Status | Evidence or blocker |
+|---|---|---|
+| CSV upload and review queue | Built and tested on the branch | `docs/architecture/DATABASE.md` (2026-12-22). Release needs owner approval to apply migration 0007 and to merge |
+| Open research questions Q2 to Q4 | Answered from saved artifacts | `ml/reports/open-question-diagnostics-v1.md` |
+| R-16 | Stays PARTIAL (RD-06) | The same question was answered on Sparkov by the no-history arm; the PaySim run itself was not repeated |
+| R-17, P-6 | BLOCKED | No qualified unseen dataset (DR-03, owner decision) |
+| Future scope | Written, nothing built | `docs/FUTURE_SCOPE_v1.md`, thesis Section 6.3 |

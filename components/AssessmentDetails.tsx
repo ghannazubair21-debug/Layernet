@@ -24,6 +24,12 @@ export function effectInWords(value: number): string {
   return `${value > 0 ? "raised" : "lowered"} the risk ${amount}`;
 }
 
+/** The one thing that raised the risk most, for lists. Null when nothing did or nothing was recorded. */
+export function mainReason(assessment: AssessmentView | null): string | null {
+  const top = [...(assessment?.explanation?.contributions ?? [])].sort((a, b) => b.shapley - a.shapley)[0];
+  return top && top.shapley >= 0.05 ? `${top.label} ${effectInWords(top.shapley)}` : null;
+}
+
 function hoursInWords(hours: number): string {
   if (hours < 1) return "less than an hour earlier";
   if (hours < 48) return `${Math.round(hours)} hour${Math.round(hours) === 1 ? "" : "s"} earlier`;

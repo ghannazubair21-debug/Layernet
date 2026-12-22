@@ -13,6 +13,7 @@ import { modelTrendPoints, summarizeTransactions } from "@/lib/transactionMetric
 import { formatScore } from "@/lib/assessmentView";
 import { useStoredTransactions } from "@/lib/useStoredTransactions";
 import ListCapNotice from "@/components/ListCapNotice";
+import { savedRecordPlace } from "@/lib/records/recordsWording";
 
 function countBy(values: (string | undefined)[]): { label: string; value: number }[] {
   const counts = new Map<string, number>();
@@ -85,7 +86,7 @@ export default function Page() {
         </Panel>
         <Panel title="Saved analyses" className="ln-enter">
           <p className="ln-data text-3xl font-semibold text-[var(--text)]">{loadError ? "—" : metrics.total}</p>
-          <p className="mt-2 text-xs text-[var(--muted-text)]">Stored by this browser.</p>
+          <p className="mt-2 text-xs text-[var(--muted-text)]">Saved {savedRecordPlace(mode)}.</p>
         </Panel>
         <Panel title="Mean model score" className="ln-enter">
           <p className="ln-data text-3xl font-semibold text-[var(--primary)]">{loadError || metrics.averageModelScore === null ? "—" : metrics.averageModelScore.toFixed(3)}</p>

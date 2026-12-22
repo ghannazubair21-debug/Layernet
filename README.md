@@ -9,6 +9,8 @@ LayerNet is a Next.js research prototype for transaction analysis and fraud inve
 - **Scope of the model:** USD Purchase transactions on Web, POS or an unprovided channel, with an account reference. Anything else is recorded but not scored, with the reasons shown. There is no rules fallback.
 - **Scores:** a 0–1 Platt-scaled model score (`uncalibrated-model-score` for product traffic: it was calibrated on synthetic validation data only). Decisions come from thresholds selected on validation data. It is not a fraud probability.
 - **Explanations:** exact Shapley values over five input groups (amount, time of day, day of week, channel, account history) in log-odds, plus leave-one-out occlusion of each earlier transaction. Attention weights are not used as explanations.
+- **CSV upload** (`/upload`): checks a file of up to 1,000 transactions, saves and scores the valid rows with the same model and permissions as a single transaction, and lists every row that was rejected, already saved or not scored, with the reason.
+- **Review queue** (`/review-queue`): transactions the model marked Review or Block that are in no case yet, most urgent first, each with its main reason.
 - **Historical records:** scores recorded earlier by the retired rules baseline (v1/v1.1, 0–100 heuristic) stay as they were, labelled as historical, and are never averaged or charted with model scores. The database refuses new rules assessments (migration 0005).
 - **Assistant:** the Gemini case assistant sees only the stored result and explanation of records the analyst shares; it never produces a score.
 - Dashboard and analytics summaries count stored decisions; they are not fraud rates or model evaluation metrics.

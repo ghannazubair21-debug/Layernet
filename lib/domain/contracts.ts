@@ -130,6 +130,8 @@ export const TransactionProvenanceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("api-ingest"), clientId: nonEmpty(120), payloadSha256: sha256Hex }),
   /** Imported from one browser's local history by an explicit user action. */
   z.object({ kind: z.literal("legacy-local-import"), importedBy: id, importBatchId: id }),
+  /** One row of a CSV file a member uploaded (migration 0007). */
+  z.object({ kind: z.literal("csv-upload"), uploadedBy: id, uploadBatchId: id }),
 ]);
 
 /** Immutable facts about one financial event. Corrections are new records, not edits. */

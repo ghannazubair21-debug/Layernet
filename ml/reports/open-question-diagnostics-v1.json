@@ -1,0 +1,220 @@
+{
+  "q2": {
+    "coefficients": {
+      "42": {
+        "log1p_count_CASH_IN": -38.362743,
+        "log1p_count_CASH_OUT": -1.472017,
+        "log1p_count_DEBIT": -15.091703,
+        "log1p_count_PAYMENT": 0.0,
+        "log1p_count_TRANSFER": 3.708139,
+        "mean_log1p_amount_div_20": 5.219001,
+        "step_gap_fraction_of_743": 0.0,
+        "intercept": 3.419402
+      },
+      "123": {
+        "log1p_count_CASH_IN": -35.462032,
+        "log1p_count_CASH_OUT": 2.295788,
+        "log1p_count_DEBIT": -14.623031,
+        "log1p_count_PAYMENT": 0.0,
+        "log1p_count_TRANSFER": 7.190765,
+        "mean_log1p_amount_div_20": -0.487327,
+        "step_gap_fraction_of_743": 0.0,
+        "intercept": 4.940912
+      },
+      "2026": {
+        "log1p_count_CASH_IN": -36.788208,
+        "log1p_count_CASH_OUT": -0.106209,
+        "log1p_count_DEBIT": -14.446495,
+        "log1p_count_PAYMENT": 0.0,
+        "log1p_count_TRANSFER": 6.695287,
+        "mean_log1p_amount_div_20": 3.997114,
+        "step_gap_fraction_of_743": 0.0,
+        "intercept": 2.942199
+      }
+    },
+    "distinct_scores": {
+      "42": 683665,
+      "123": 294204,
+      "2026": 645848
+    },
+    "test_rows": 817649,
+    "pairs": {
+      "42 vs 2026": {
+        "coefficients_equal": false,
+        "scores_equal": false,
+        "no_two_rows_ordered_oppositely": true,
+        "flagged_sets_equal": true
+      },
+      "42 vs 123": {
+        "coefficients_equal": false,
+        "scores_equal": false,
+        "no_two_rows_ordered_oppositely": false,
+        "flagged_sets_equal": false
+      }
+    }
+  },
+  "q3": {
+    "same_frauds_flagged_by_all_seeds": true,
+    "groups": {
+      "flagged": {
+        "frauds": 2376,
+        "by_type": {
+          "TRANSFER": 2125,
+          "CASH_OUT": 251
+        },
+        "with_history": 0,
+        "history_transactions_median": 0.0,
+        "amount_quantiles_0_25_50_75_100": [
+          119.65,
+          161737.65,
+          626434.45,
+          1970141.19,
+          10000000.0
+        ]
+      },
+      "missed": {
+        "frauds": 1874,
+        "by_type": {
+          "CASH_OUT": 1874
+        },
+        "with_history": 1564,
+        "history_transactions_median": 3.0,
+        "amount_quantiles_0_25_50_75_100": [
+          0.0,
+          113745.51,
+          348949.91,
+          1119156.0,
+          10000000.0
+        ]
+      }
+    },
+    "by_type_and_history": [
+      {
+        "type": "CASH_OUT",
+        "has_history": false,
+        "frauds": 561,
+        "flagged": 251
+      },
+      {
+        "type": "CASH_OUT",
+        "has_history": true,
+        "frauds": 1564,
+        "flagged": 0
+      },
+      {
+        "type": "TRANSFER",
+        "has_history": false,
+        "frauds": 2125,
+        "flagged": 2125
+      }
+    ],
+    "score_margins": {
+      "42": {
+        "threshold": -0.3519427180290222,
+        "lowest_flagged_fraud_score": -0.35187581181526184,
+        "highest_missed_fraud_score": -0.35204118490219116
+      },
+      "123": {
+        "threshold": -0.4828598201274872,
+        "lowest_flagged_fraud_score": -0.4828419089317322,
+        "highest_missed_fraud_score": -0.4828861355781555
+      },
+      "2026": {
+        "threshold": -0.4002210199832916,
+        "lowest_flagged_fraud_score": -0.40017905831336975,
+        "highest_missed_fraud_score": -0.4002828001976013
+      }
+    },
+    "amount_cut_without_history": {
+      "CASH_OUT": {
+        "amount_at_least": 714218.48,
+        "agrees_with_flag": 561,
+        "of": 561
+      },
+      "TRANSFER": {
+        "all_flagged": 2125
+      }
+    }
+  },
+  "q4": {
+    "test_rows": 56746,
+    "test_frauds": 74,
+    "replicates": 2000,
+    "bootstrap_seed": 20261222,
+    "average_precision": {
+      "xgboost": {
+        "observed": 0.7725965689814537,
+        "interval_95": [
+          0.6801,
+          0.8621
+        ]
+      },
+      "random_forest": {
+        "observed": 0.8072680865582512,
+        "interval_95": [
+          0.72,
+          0.8912
+        ]
+      },
+      "isolation_forest": {
+        "observed": 0.03573313815796603,
+        "interval_95": [
+          0.0274,
+          0.0481
+        ]
+      },
+      "ensemble": {
+        "observed": 0.6109966561114699,
+        "interval_95": [
+          0.5099,
+          0.7177
+        ]
+      }
+    },
+    "recorded_ensemble_average_precision": 0.6109966561114698,
+    "paired_differences": {
+      "xgboost minus random_forest": {
+        "observed": -0.0347,
+        "interval_95": [
+          -0.0621,
+          -0.0132
+        ]
+      },
+      "xgboost minus isolation_forest": {
+        "observed": 0.7369,
+        "interval_95": [
+          0.6481,
+          0.8205
+        ]
+      },
+      "xgboost minus ensemble": {
+        "observed": 0.1616,
+        "interval_95": [
+          0.0842,
+          0.2371
+        ]
+      },
+      "random_forest minus isolation_forest": {
+        "observed": 0.7715,
+        "interval_95": [
+          0.6882,
+          0.8484
+        ]
+      },
+      "random_forest minus ensemble": {
+        "observed": 0.1963,
+        "interval_95": [
+          0.1194,
+          0.2698
+        ]
+      },
+      "isolation_forest minus ensemble": {
+        "observed": -0.5753,
+        "interval_95": [
+          -0.6714,
+          -0.4794
+        ]
+      }
+    }
+  }
+}

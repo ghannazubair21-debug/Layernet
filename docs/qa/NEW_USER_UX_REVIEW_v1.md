@@ -94,3 +94,7 @@ Items 1 to 3 of §5. No API, permission, database or model change; the server al
 | Dashboard, History, Analytics, Settings, Health | Plain wording; environment-variable names no longer shown to analysts; the Dashboard storage line now says "Your workspace" when signed in (it always said "This browser") |
 
 Still open: CSV upload and a "To review" queue (§5 items 4 and 5), the Clerk application name and the CSP for Clerk's bot checks (item 6), and a public `robots.txt`.
+
+## 7. Update (2026-12-22)
+
+Items 1 to 3 of §5 were merged in PR #42. Items 4 and 5 are built on `feat/csv-upload-review-queue` (not merged): an **Upload CSV** page and a **Review queue** page, both in the menu. The menu merge proposed in §4 was not done, because it would remove pages the thesis describes. An analyst still cannot mark an item as cleared without opening a case.
