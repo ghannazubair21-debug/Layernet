@@ -504,6 +504,7 @@ def main():
     accept_all_changes(doc)
     update_figures(doc)
     renumber_figures(doc)  # before the edits, which are written with the new numbers
+    set_text(paragraph_starting(doc, "November 2026"), numbers["cover_date"])
     update_chapters(doc, numbers)
     add_followup_results(doc)
     add_figures(doc, numbers)
