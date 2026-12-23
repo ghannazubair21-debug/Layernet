@@ -1,5 +1,5 @@
 import React from "react";
-import { formatScore, scoreMeaning, type AssessmentView, type ModelUnavailable } from "@/lib/assessmentView";
+import { SHOWN_HISTORY, strongestHistory, formatScore, scoreMeaning, type AssessmentView, type ModelUnavailable } from "@/lib/assessmentView";
 import { formatAmount } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 
@@ -82,7 +82,7 @@ export default function AssessmentDetails({ assessment, currency, compact = fals
   const contributions = explanation ? [...explanation.contributions].sort((a, b) => Math.abs(b.shapley) - Math.abs(a.shapley)) : [];
   const maxContribution = explanation ? Math.max(...contributions.map((c) => Math.abs(c.shapley)), 1e-9) : 0;
   const topHistory = explanation
-    ? [...explanation.history].sort((a, b) => Math.abs(b.occlusionEffect) - Math.abs(a.occlusionEffect)).slice(0, compact ? 3 : 5)
+    ? strongestHistory(explanation.history, compact ? 3 : SHOWN_HISTORY)
     : [];
   const maxHistory = Math.max(...topHistory.map((h) => Math.abs(h.occlusionEffect)), 1e-9);
 

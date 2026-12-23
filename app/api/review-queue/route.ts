@@ -1,3 +1,4 @@
+import { forList } from "@/lib/assessmentView";
 import { beginRecordsRequest, jsonResponse, recordsErrorResponse } from "@/lib/server/api/records";
 import { listReviewQueue } from "@/lib/server/db/repository";
 
@@ -6,7 +7,11 @@ export async function GET(request: Request) {
   const begun = await beginRecordsRequest(request, ["transaction.read", "assessment.read", "case.read"], { write: false });
   if (!begun.ok) return begun.response;
   try {
-    return jsonResponse(await listReviewQueue(begun.value.db, begun.value.access.workspace.id));
+    const { items, total } = await listReviewQueue(begun.value.db, begun.value.access.workspace.id);
+    return jsonResponse({
+      items: items.map((item) => (item.latestPrimaryAssessment ? { ...item, latestPrimaryAssessment: forList(item.latestPrimaryAssessment) } : item)),
+      total,
+    });
   } catch (error) {
     return recordsErrorResponse(error, "review-queue");
   }

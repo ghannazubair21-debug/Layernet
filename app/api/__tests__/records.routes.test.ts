@@ -410,6 +410,24 @@ describe("scores saved by the retired rules baseline before migration 0005", () 
   });
 });
 
+describe("list size", () => {
+  it("lists only the earlier transactions a screen shows, and keeps the full evidence on the record", async () => {
+    const accountRef = `ACC-${randomUUID()}`;
+    const rows = Array.from({ length: 9 }, (_, i) => tx({ accountRef, amount: 10 + i * 40, eventTime: `2026-11-2${i}T10:00:00Z` }));
+    expect((await upload.POST(post("/api/transactions/upload", { records: rows }))).status).toBe(201);
+    const items = (await (await transactions.GET(get("/api/transactions"))).json()).items as Array<{ fact: { id: string }; latestPrimaryAssessment: { score: number; explanation: { historyUsed: number; history: Array<{ occlusionEffect: number }> } } }>;
+    const last = items[0]; // newest first, so all eight others are its history
+    expect(last.latestPrimaryAssessment.explanation.historyUsed).toBe(8);
+    expect(last.latestPrimaryAssessment.explanation.history).toHaveLength(5);
+
+    const full = (await (await transactionById.GET(get(`/api/transactions/${last.fact.id}`), ctx(last.fact.id))).json()).assessments[0];
+    expect(full.score).toBe(last.latestPrimaryAssessment.score);
+    expect(full.explanation.history).toHaveLength(8);
+    const effects = (history: Array<{ occlusionEffect: number }>) => history.map((h) => Math.abs(h.occlusionEffect)).sort((a, b) => b - a);
+    expect(effects(last.latestPrimaryAssessment.explanation.history)).toEqual(effects(full.explanation.history).slice(0, 5));
+  });
+});
+
 describe("CSV upload and review queue", () => {
   const uploadRows = (records: unknown) => upload.POST(post("/api/transactions/upload", { records }));
   const queueIds = async () => {

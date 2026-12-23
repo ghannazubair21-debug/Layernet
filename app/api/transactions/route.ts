@@ -1,3 +1,4 @@
+import { forList } from "@/lib/assessmentView";
 import { listRecentTransactions } from "@/lib/server/db/repository";
 import {
   beginRecordsRequest,
@@ -11,7 +12,7 @@ import { ingestManualTransaction } from "@/lib/server/transactions/ingest";
 
 /**
  * Recent transactions in the caller's workspace, each with its latest primary
- * assessment. A transaction without one carries `modelStatus` saying why the
+ * assessment (see forList for what the list leaves out). A transaction without one carries `modelStatus` saying why the
  * model did not score it.
  */
 export async function GET(request: Request) {
@@ -25,9 +26,10 @@ export async function GET(request: Request) {
     const loaded = items.some((item) => item.latestPrimaryAssessment === null) ? await loadActiveModel() : null;
     return jsonResponse({
       workspaceId: begun.value.access.workspace.id,
-      items: items.map((item) => (item.latestPrimaryAssessment === null && loaded
-        ? { ...item, modelStatus: { status: "unavailable", ...unscoredReasons(item.fact, loaded) } }
-        : item)),
+      items: items.map((item) => {
+        if (item.latestPrimaryAssessment) return { ...item, latestPrimaryAssessment: forList(item.latestPrimaryAssessment) };
+        return loaded ? { ...item, modelStatus: { status: "unavailable", ...unscoredReasons(item.fact, loaded) } } : item;
+      }),
     });
   } catch (error) {
     return recordsErrorResponse(error, "transactions");
