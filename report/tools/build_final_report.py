@@ -317,6 +317,35 @@ def update_chapters(doc, n):
     add_row(doc, "FR-17", ["FR-18", "app/invite, app/api/workspace, app/api/invitations, lib/server/db/members.ts", "Route, database and component tests; signed-in E2E", "Implemented"])
 
 
+def add_followup_results(doc):
+    """The experiments of 23 December 2026 (Section 5.14) where Chapters 1 to 4 mention what they settled."""
+    def edit(old, new):
+        replace(doc, old, new)
+
+    edit("but neither its advantage over the history-enabled linear model nor the mean history gain of 0.048 was established, because both 95 % intervals include zero.",
+         "and a repeat with 30 new seeds established that history helps a linear model (0.100 against 0.036) and that the Transformer is ahead of that model on this split.")
+    edit("an effect whose intervals exclude zero.",
+         "an effect whose intervals exclude zero. The benefit of history repeated on a second simulator (0.331 against 0.259), where the live model, applied without new training, flagged nothing.")
+    edit("so no Transformer advantage is claimed.",
+         "so these three seeds do not establish a Transformer advantage. Section 5.14 reports a repeat with 30 new seeds that settles both questions for this split.")
+    edit("the PaySim history ablation is implemented but its result is partial,",
+         "the first PaySim history ablation is partial and was completed by a repeat with 30 seeds (Section 5.14),")
+    status = [row.cells for table in doc.tables for row in table.rows if row.cells[0].text == "O6"]
+    if len(status) != 1 or status[0][2].text != "Partial":
+        raise ValueError("Objective O6 not found")
+    set_text(status[0][2].paragraphs[0], "Completed by a repeat (Section 5.14)")
+
+    last = paragraph_starting(doc, "[40]")
+    for text in (
+        '[41]\tY.-A. Le Borgne, W. Siblini, B. Lebichot, and G. Bontempi, Reproducible Machine Learning for Credit Card Fraud Detection: Practical Handbook. Université Libre de Bruxelles, 2022. [Online]. Available: https://fraud-detection-handbook.github.io/fraud-detection-handbook/ (accessed Dec. 23, 2026).',
+        '[42]\tY. Elmougy and L. Liu, "Demystifying fraudulent transactions and illicit nodes in the Bitcoin network for financial forensics," in Proc. 29th ACM SIGKDD Conf. Knowledge Discovery and Data Mining (KDD), Long Beach, CA, USA, 2023, doi: 10.1145/3580305.3599803.',
+    ):
+        entry = copy.deepcopy(last._p)
+        last._p.addnext(entry)
+        last = type(last)(entry, last._parent)
+        set_text(last, text)
+
+
 def update_figures(doc):
     """Runs before new captions exist, so the old figure numbers still identify each picture."""
     for number, png in (("3.1", DIAGRAMS / "fig3_1_usecase_dec2026d.png"),
@@ -476,6 +505,7 @@ def main():
     update_figures(doc)
     renumber_figures(doc)  # before the edits, which are written with the new numbers
     update_chapters(doc, numbers)
+    add_followup_results(doc)
     add_figures(doc, numbers)
     add_chapters(doc, REPORT / "source" / "chapters_5_6.txt", numbers)
     doc.core_properties.comments = numbers["document_comment"]

@@ -26,6 +26,10 @@ LayerNet is a reproducible, explainable and audited **serving and investigation 
 | How does an analyst know what to look at first? | The review queue lists transactions whose latest decision is Block or Review and that are in no case, Block first, then by score, each with its main reason. | `lib/server/db/repository.ts` (`listReviewQueue`) |
 | What did the PaySim Transformer learn? | At its threshold, something close to a short rule about the simulator: it flags frauds to a recipient with no history that are transfers, or cash-outs of at least 714,218.48. It misses all 1,564 frauds whose recipient has history. Found after the test set was opened, so descriptive only. | `ml/reports/open-question-diagnostics-v1.md` |
 | Two PaySim seeds have identical metrics. A copying error? | No. The two models have different weights but never order two test rows in opposite ways, so every ranking metric is equal. | same |
+| Does history really help, or only on one dataset? | It helped on three simulated datasets: PaySim (0.036 → 0.100, 30 seeds), Sparkov (0.463 → 0.841) and the Handbook simulator (0.259 → 0.331). Not shown on real data. | `ml/reports/paysim-sgd-seeds-v2.md`, `ml/reports/sparkov-account-transformer-v1.md`, `ml/reports/handbook-account-transformer-v1.md` |
+| Does your live model work on other data? | Not without new training. On the Handbook simulator it flagged none of 2,544 frauds. Part of the reason is that this data has no channel: with POS filled in, it flagged 50 and no false alarms in 12,000 sampled rows. | `ml/reports/handbook-account-transformer-v1.md` |
+| Why no real data? | No public card dataset with fraud labels and customer identifiers was found. Real Bitcoin data (Elliptic++) was checked; only 28 of 1,083 illicit test transactions had earlier wallet activity. | `ml/research/DATASET_REGISTER.md` |
+| In the demo, what must be entered? | Always choose the channel (Web or POS). Without it the score can be too low. | `ml/reports/handbook-account-transformer-v1.md` |
 | How sure are the ULB results? | The test split has only 74 frauds; the 95% bootstrap intervals are in the source. | same |
 | Did testing find real problems? | Yes, four late ones; Section 5.3 lists them. The most useful: old rules scores stopped History from loading on the deployed site, which no test on an empty database could show. | `docs/qa/FINAL_VERIFICATION_v1.md` |
 | How does it behave under load? | On one laptop with 620 made-up records: 500-record list 249 ms alone, 1.5 s with ten requests at once; no failed request. A short test, not a stress test. | `docs/architecture/PERFORMANCE_AND_READINESS_v1.md` §5 |
@@ -35,7 +39,8 @@ LayerNet is a reproducible, explainable and audited **serving and investigation 
 
 ## 3. Things not to say
 
-- "The Transformer outperforms XGBoost" — not established.
+- "The Transformer outperforms XGBoost" — not established, on Sparkov or on the second simulator.
+- "LayerNet works on any bank's data" — on a second simulator the live model flagged nothing.
 - "The model detects fraud in real transactions / in Pakistan" — never tested.
 - "The score is the probability of fraud."
 - "Explanations help analysts" — no user study.
