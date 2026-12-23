@@ -33,8 +33,8 @@ The percentage is the number of completed items divided by all items listed for 
 | 1 | Frontend and Backend | 3 of 4 | 75% |
 | 2 | Database and APIs | 4 of 4 | 100% |
 | 3 | Machine Learning / Transformer | 4 of 4 | 100% |
-| 4 | CSV Upload and Review Queue | 4 of 5 | 80% |
-| 5 | Research and Experiments | 3 of 6 | 50% |
+| 4 | CSV Upload and Review Queue | 5 of 5 | 100% |
+| 5 | Research and Experiments | 6 of 7 | 86% |
 | 6 | Testing and Validation | 5 of 5 | 100% |
 | 7 | Security and Deployment | 3 of 6 | 50% |
 | 8 | Thesis Chapters 1 to 6 | 3 of 4 | 75% |
@@ -42,7 +42,7 @@ The percentage is the number of completed items divided by all items listed for 
 | 10 | Defence Preparation | 1 of 2 | 50% |
 | 11 | Remaining Manual / Group Tasks | 0 of 3 | 0% |
 | 12 | Future Scope | 1 of 1 | 100% |
-| | **All** | **34 of 47** | **72%** |
+| | **All** | **38 of 48** | **79%** |
 
 ### 1. Frontend and Backend
 
