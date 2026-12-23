@@ -54,6 +54,41 @@ export type IngestResult =
   | { status: "duplicate"; existingId: string };
 
 /**
+ * The immutable fact for one validated input. Account and device references
+ * are stored only as pseudonyms; without a usable key they are dropped and
+ * `onDropped` is told which one.
+ */
+export function toFact(
+  input: z.output<typeof TransactionInputSchema>,
+  context: { workspaceId: string; provenance: TransactionFact["provenance"]; key: string | undefined; now: Date },
+  onDropped: (kind: "account" | "device") => void,
+): TransactionFact {
+  const key = context.key;
+  const keyUsable = typeof key === "string" && key.length >= MIN_PSEUDONYM_KEY_LENGTH;
+  const reference = (kind: "account" | "device", value: string | null): string | null => {
+    if (value === null) return null;
+    if (keyUsable) return pseudonymize(kind, value, key);
+    onDropped(kind);
+    return null;
+  };
+  return {
+    id: randomUUID(),
+    workspaceId: context.workspaceId,
+    sourceTransactionId: input.sourceTransactionId,
+    eventTime: input.eventTime,
+    amount: input.amount,
+    currency: input.currency,
+    type: input.type,
+    accountRef: reference("account", input.accountRef),
+    channel: input.channel,
+    location: input.location,
+    deviceRef: reference("device", input.deviceRef),
+    provenance: context.provenance,
+    ingestedAt: context.now.toISOString(),
+  };
+}
+
+/**
  * Records a new transaction for `workspaceId`, entered by `userId`.
  * Throws ZodError (bad input) or UnstorableAmountError (amount cannot be stored exactly).
  */
@@ -68,30 +103,16 @@ export async function ingestManualTransaction(
   const now = options.now ?? new Date();
   const notices: string[] = [];
 
-  const key = options.pseudonymKey ?? process.env.LAYERNET_PSEUDONYM_KEY;
-  const keyUsable = typeof key === "string" && key.length >= MIN_PSEUDONYM_KEY_LENGTH;
-  const reference = (kind: "account" | "device", value: string | null): string | null => {
-    if (value === null) return null;
-    if (keyUsable) return pseudonymize(kind, value, key);
-    notices.push(`The ${kind} reference was not stored: pseudonymization is not configured on this server.`);
-    return null;
-  };
-
-  const fact: TransactionFact = {
-    id: randomUUID(),
-    workspaceId: context.workspaceId,
-    sourceTransactionId: input.sourceTransactionId,
-    eventTime: input.eventTime,
-    amount: input.amount,
-    currency: input.currency,
-    type: input.type,
-    accountRef: reference("account", input.accountRef),
-    channel: input.channel,
-    location: input.location,
-    deviceRef: reference("device", input.deviceRef),
-    provenance: { kind: "manual-entry", enteredBy: context.userId },
-    ingestedAt: now.toISOString(),
-  };
+  const fact = toFact(
+    input,
+    {
+      workspaceId: context.workspaceId,
+      provenance: { kind: "manual-entry", enteredBy: context.userId },
+      key: options.pseudonymKey ?? process.env.LAYERNET_PSEUDONYM_KEY,
+      now,
+    },
+    (kind) => notices.push(`The ${kind} reference was not stored: pseudonymization is not configured on this server.`),
+  );
 
   const loaded = options.model ?? (await loadActiveModel());
 

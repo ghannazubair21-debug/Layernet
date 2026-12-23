@@ -24,7 +24,7 @@ import { DonutChart, TrendChart } from "@/components/charts";
 import { modelTrendPoints, summarizeTransactions } from "@/lib/transactionMetrics";
 import { formatScore } from "@/lib/assessmentView";
 import { useStoredTransactions } from "@/lib/useStoredTransactions";
-import { savedRecordPlace } from "@/lib/records/recordsWording";
+import { recordStoreLabel, savedRecordPlace } from "@/lib/records/recordsWording";
 import { formatAmount } from "@/lib/currency";
 
 function shareHint(count: number, total: number) {
@@ -111,7 +111,7 @@ export default function Page() {
         <StatCard
           label="Total analyzed"
           value={isLoading ? "…" : loadError ? "—" : metrics.total}
-          hint={loadError ? "History unavailable" : `${range.label.toLowerCase()} · this browser`}
+          hint={loadError ? "History unavailable" : `${range.label.toLowerCase()} · ${recordStoreLabel(mode).toLowerCase()}`}
           icon={Receipt}
         />
         <StatCard

@@ -6,6 +6,7 @@ const ROLES: Member[] = ["viewer", "analyst", "lead", "admin"];
 /** What each role may do, from lib/domain/contracts.ts (D3). */
 const ALLOWED: Record<string, Member[]> = {
   "save a transaction": ["analyst", "lead", "admin"],
+  "upload rows": ["analyst", "lead", "admin"],
   "open a case": ["analyst", "lead", "admin"],
   comment: ["analyst", "lead", "admin"],
   "move status": ["analyst", "lead", "admin"],
@@ -26,12 +27,13 @@ for (const role of ROLES) {
 
     const me = await api(page, "GET", "/api/workspace");
     expect(me.body.me).toMatchObject({ role, userId: userIdOf(role) });
-    for (const path of ["/api/transactions", `/api/transactions/${first.recordId}`, "/api/cases", `/api/cases/${caseId}`]) {
+    for (const path of ["/api/transactions", `/api/transactions/${first.recordId}`, "/api/review-queue", "/api/cases", `/api/cases/${caseId}`]) {
       expect.soft((await api(page, "GET", path)).status, path).toBe(200);
     }
 
     const attempts: [string, () => Promise<{ status: number }>][] = [
       ["save a transaction", () => api(page, "POST", "/api/transactions", transactionInput(unique("TX-ROLE")))],
+      ["upload rows", () => api(page, "POST", "/api/transactions/upload", { records: [transactionInput(unique("UP-ROLE"))] })],
       ["open a case", () => api(page, "POST", "/api/cases", { title: unique("Role case"), transactionIds: [first.recordId] })],
       ["comment", () => api(page, "POST", events, { kind: "comment", body: "note" })],
       ["move status", () => api(page, "POST", events, { kind: "status", to: "in_review" })],

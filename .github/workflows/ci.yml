@@ -37,6 +37,16 @@ jobs:
       - name: Run Playwright
         run: npm run e2e
 
+      # Uses the dev-only sign-in bypass and made-up data, so traces hold no real records.
+      - name: Keep Playwright traces when a test fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
   lint:
     name: ESLint
     runs-on: ubuntu-latest

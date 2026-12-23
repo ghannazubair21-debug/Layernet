@@ -2,12 +2,14 @@ import { clerk } from "@clerk/testing/playwright";
 import { testEmail } from "../../scripts/e2e/test-users.mjs";
 import { api, expect, open, sharedWorkspaceId, test } from "./helpers";
 
-const PROTECTED_PAGES = ["/dashboard", "/analysis", "/history", "/analytics", "/benchmark", "/cases", "/settings", "/health"];
+const PROTECTED_PAGES = ["/dashboard", "/analysis", "/upload", "/review-queue", "/history", "/analytics", "/benchmark", "/cases", "/settings", "/health"];
 const SOME_ID = "00000000-0000-4000-8000-000000000000";
 const PROTECTED_APIS: ["GET" | "POST", string][] = [
   ["GET", "/api/workspace"],
   ["GET", "/api/transactions"],
   ["POST", "/api/transactions"],
+  ["POST", "/api/transactions/upload"],
+  ["GET", "/api/review-queue"],
   ["GET", `/api/transactions/${SOME_ID}`],
   ["GET", "/api/cases"],
   ["POST", "/api/cases"],

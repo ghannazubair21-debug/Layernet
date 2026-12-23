@@ -57,6 +57,8 @@ const cases = await import("../cases/route");
 const caseById = await import("../cases/[id]/route");
 const caseEvents = await import("../cases/[id]/events/route");
 const legacyImport = await import("../imports/legacy/route");
+const upload = await import("../transactions/upload/route");
+const reviewQueue = await import("../review-queue/route");
 const workspace = await import("../workspace/route");
 const workspaces = await import("../workspaces/route");
 
@@ -362,5 +364,212 @@ describe("legacy import API", () => {
     state.workspace = null;
     expect((await legacyImport.POST(post("/api/imports/legacy", { records: [localRecord()] }, { origin: "https://evil.example" }))).status).toBe(403);
     expect((await legacyImport.POST(post("/api/imports/legacy", { records: "all" }))).status).toBe(422);
+  });
+});
+
+describe("scores saved by the retired rules baseline before migration 0005", () => {
+  /** Migration 0005 refuses such rows today, so its check is lifted for the insert and put back, NOT VALID, as in Production. */
+  async function oldRulesScore(factId: string, decision: "Clear" | "Review" | "Block", score: number) {
+    await state.db.exec("RESET ROLE");
+    await state.db.exec("ALTER TABLE risk_assessments DROP CONSTRAINT risk_assessments_no_new_rules");
+    await state.db.query(
+      `INSERT INTO risk_assessments (id, workspace_id, transaction_id, assessor_kind, assessor, mode, feature_schema_version,
+         input_sha256, score, score_min, score_max, score_semantics, threshold, decision, factors, limitations, assessed_at, recorded_at, legacy_import)
+       SELECT $1, workspace_id, id, 'rules', '{"kind":"rules","name":"LayerNet rules baseline","version":"v1.1"}', 'primary', 'rules-features-v1',
+         $2, $3, 0, 100, 'uncalibrated-heuristic', 60, $4, '["High amount"]', '["Not a fraud probability."]',
+         '2026-11-28T20:20:27Z', '2026-11-28T20:20:27Z', false
+       FROM transaction_facts WHERE id = $5`,
+      [randomUUID(), "a".repeat(64), score, decision, factId],
+    );
+    await state.db.exec("ALTER TABLE risk_assessments ADD CONSTRAINT risk_assessments_no_new_rules CHECK (assessor_kind <> 'rules' OR legacy_import) NOT VALID");
+    await state.db.exec("SET ROLE layernet_app");
+  }
+
+  it("stay readable in the list, the record, the review queue and a case, next to model scores", async () => {
+    const scored = await createTransaction();
+    const old = await createTransaction(tx({ currency: "PKR" })); // no model score, so the old one is its latest
+    await oldRulesScore(old.fact.id, "Block", 88);
+
+    const list = await transactions.GET(get("/api/transactions"));
+    expect(list.status).toBe(200);
+    const items = (await list.json()).items as Array<{ fact: { id: string }; latestPrimaryAssessment: Record<string, unknown> }>;
+    expect(items).toHaveLength(2);
+    expect(items.find((item) => item.fact.id === old.fact.id)?.latestPrimaryAssessment)
+      .toMatchObject({ assessor: { kind: "rules" }, score: 88, decision: "Block", legacyImport: false, explanation: null });
+    expect(items.find((item) => item.fact.id === scored.fact.id)?.latestPrimaryAssessment).toMatchObject({ assessor: { kind: "model" } });
+
+    expect((await transactionById.GET(get(`/api/transactions/${old.fact.id}`), ctx(old.fact.id))).status).toBe(200);
+    const queue = await reviewQueue.GET(get("/api/review-queue"));
+    expect(queue.status).toBe(200);
+    expect((await queue.json()).items.map((item: { fact: { id: string } }) => item.fact.id)).toContain(old.fact.id);
+
+    const opened = await cases.POST(post("/api/cases", { title: "Old score", transactionIds: [old.fact.id] }));
+    expect(opened.status).toBe(201);
+    const caseId = (await opened.json()).case.id;
+    expect((await caseById.GET(get(`/api/cases/${caseId}`), ctx(caseId))).status).toBe(200);
+  });
+});
+
+describe("list size", () => {
+  it("lists only the earlier transactions a screen shows, and keeps the full evidence on the record", async () => {
+    const accountRef = `ACC-${randomUUID()}`;
+    const rows = Array.from({ length: 9 }, (_, i) => tx({ accountRef, amount: 10 + i * 40, eventTime: `2026-11-2${i}T10:00:00Z` }));
+    expect((await upload.POST(post("/api/transactions/upload", { records: rows }))).status).toBe(201);
+    const items = (await (await transactions.GET(get("/api/transactions"))).json()).items as Array<{ fact: { id: string }; latestPrimaryAssessment: { score: number; explanation: { historyUsed: number; history: Array<{ occlusionEffect: number }> } } }>;
+    const last = items[0]; // newest first, so all eight others are its history
+    expect(last.latestPrimaryAssessment.explanation.historyUsed).toBe(8);
+    expect(last.latestPrimaryAssessment.explanation.history).toHaveLength(5);
+
+    const full = (await (await transactionById.GET(get(`/api/transactions/${last.fact.id}`), ctx(last.fact.id))).json()).assessments[0];
+    expect(full.score).toBe(last.latestPrimaryAssessment.score);
+    expect(full.explanation.history).toHaveLength(8);
+    const effects = (history: Array<{ occlusionEffect: number }>) => history.map((h) => Math.abs(h.occlusionEffect)).sort((a, b) => b - a);
+    expect(effects(last.latestPrimaryAssessment.explanation.history)).toEqual(effects(full.explanation.history).slice(0, 5));
+  });
+});
+
+describe("CSV upload and review queue", () => {
+  const uploadRows = (records: unknown) => upload.POST(post("/api/transactions/upload", { records }));
+  const queueIds = async () => {
+    const response = await reviewQueue.GET(get("/api/review-queue"));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { total: number; items: Array<{ fact: { sourceTransactionId: string } }> };
+    return { total: body.total, ids: body.items.map((item) => item.fact.sourceTransactionId) };
+  };
+  /** Signs in (which creates the user's own workspace) and returns that access. */
+  const access = async () => resolveAccess(state.db, { issuer: "https://issuer.example.test", subject: state.subject }, null, async () => ({ displayName: state.subject }));
+  /** Stores a transaction with a chosen decision, so the queue does not depend on what the untrained test model says. */
+  async function decided(decision: "Clear" | "Review" | "Block", score: number, recordedAt = "2026-11-29T12:00:00.000Z", existing?: { id: string; source: string }) {
+    const { workspace: ws } = await access();
+    const created = existing ?? await (async () => {
+      const body = tx({ currency: "PKR" }); // the model cannot score it, so the row below is its only assessment
+      return { id: (await createTransaction(body)).fact.id, source: body.sourceTransactionId };
+    })();
+    const { appendRiskAssessment } = await import("@/lib/server/db/repository");
+    const { buildModelAssessment } = await import("@/lib/server/ml/modelAssessment");
+    const { loadTestModel } = await import("@/lib/server/ml/__tests__/testModel");
+    const loaded = loadTestModel();
+    if (!loaded.ok) throw new Error(loaded.reason);
+    const event = { time: "2026-11-28T02:00:00.000Z", amount: 10, channel: "web" as const };
+    const { assessment } = buildModelAssessment(loaded.model, { id: created.id, workspaceId: ws.id } as never, event, [], { historyAvailable: 0, historyExcluded: [] }, new Date(recordedAt));
+    await appendRiskAssessment(state.db, { ...assessment, decision, score });
+    return created;
+  }
+
+  it("scores eligible rows with the model, oldest first, and gives every other row no score and its reason", async () => {
+    const accountRef = `ACC-${randomUUID()}`;
+    const older = tx({ accountRef, eventTime: "2026-11-20T10:00:00Z" });
+    const newer = tx({ accountRef, eventTime: "2026-11-21T10:00:00Z", channel: "POS" });
+    const rupees = tx({ accountRef, currency: "PKR" });
+    const nobody = tx({ accountRef: undefined });
+    const refund = tx({ accountRef, type: "Refund" });
+    const mobile = tx({ accountRef, channel: "Mobile" });
+    const response = await uploadRows([newer, rupees, older, nobody, refund, mobile]);
+    expect(response.status).toBe(201);
+    const { results, uploadBatchId } = await response.json();
+    expect(results.map((r: { index: number; status: string }) => [r.index, r.status])).toEqual([
+      [0, "scored"], [1, "unscored"], [2, "scored"], [3, "unscored"], [4, "unscored"], [5, "unscored"],
+    ]);
+    expect(results[1].reasons.join()).toMatch(/PKR is not converted/);
+    expect(results[3].reasons.join()).toMatch(/account reference/);
+    expect(results[4].reasons.join()).toMatch(/no Refund transactions/);
+    expect(results[5].reasons.join()).toMatch(/no Mobile channel/);
+
+    const { workspace: ws, user } = await access();
+    const stored = await state.db.query(
+      `SELECT f.id, f.provenance, f.account_ref, a.assessor_kind, a.explanation FROM transaction_facts f
+       LEFT JOIN risk_assessments a ON a.transaction_id = f.id WHERE f.workspace_id = $1`, [ws.id]);
+    expect(stored.rows).toHaveLength(6);
+    expect(stored.rows.filter((row) => row.assessor_kind === "model")).toHaveLength(2);
+    expect(stored.rows.every((row) => (row.provenance as { kind: string }).kind === "csv-upload")).toBe(true);
+    expect(stored.rows[0].provenance).toEqual({ kind: "csv-upload", uploadedBy: user.id, uploadBatchId });
+    expect(JSON.stringify(stored.rows)).not.toContain(accountRef);
+    const newerRow = stored.rows.find((row) => row.id === results[0].transactionId);
+    expect((newerRow?.explanation as { history: Array<{ sourceTransactionId: string }> }).history.map((h) => h.sourceTransactionId)).toEqual([older.sourceTransactionId]);
+  });
+
+  it("gives the same score as entering the same transactions one by one", async () => {
+    const rows = [1, 2, 3].map((day) => tx({ accountRef: "ACC-SAME", eventTime: `2026-11-0${day}T10:00:00Z`, amount: day * 111 }));
+    const { results } = await (await uploadRows(rows)).json();
+    state.subject = `user-${randomUUID()}`;
+    const single: number[] = [];
+    for (const row of rows) single.push((await createTransaction(row)).assessment!.score);
+    expect(results.map((r: { score: number }) => r.score)).toEqual(single);
+  });
+
+  it("skips saved ids, rejects bad rows, refuses client scores, and writes one audit event without raw data", async () => {
+    const saved = tx();
+    await createTransaction(saved);
+    const twice = tx();
+    const response = await uploadRows([
+      saved, twice, twice, tx({ amount: -1 }), tx({ currency: "" }), tx({ riskScore: 0.99 }), tx({ amount: 1e17 }), tx({ provenance: { kind: "api-ingest" } }), "text",
+    ]);
+    const { results } = await response.json();
+    expect(results.map((r: { status: string }) => r.status)).toEqual([
+      "duplicate", "scored", "duplicate", "rejected", "rejected", "rejected", "rejected", "rejected", "rejected",
+    ]);
+    const { workspace: ws } = await access();
+    const audit = await state.db.query("SELECT * FROM audit_events WHERE workspace_id = $1 AND target_type = 'upload_batch'", [ws.id]);
+    expect(audit.rows).toHaveLength(1);
+    expect(audit.rows[0]).toMatchObject({
+      action: "data.imported",
+      details: { source: "csv-upload", received: 9, scored: 1, unscored: 0, duplicates: 2, rejected: 6, referencesDropped: 0 },
+    });
+    expect(JSON.stringify(audit.rows)).not.toContain("ACC-ROUTES-1");
+  });
+
+  it("saves rows without a score when no model is deployed or accounts cannot be coded", async () => {
+    state.modelDeployed = false;
+    expect((await (await uploadRows([tx()])).json()).results[0]).toMatchObject({ status: "unscored", reasons: ["No trained model is deployed on this server."] });
+    state.modelDeployed = true;
+    vi.stubEnv("LAYERNET_PSEUDONYM_KEY", "");
+    const body = await (await uploadRows([tx()])).json();
+    expect(body).toMatchObject({ referencesDropped: 1, results: [{ status: "unscored" }] });
+  });
+
+  it("refuses unusable requests, other sites, signed-out users and viewers, and saves nothing", async () => {
+    for (const records of [undefined, [], "x", Array.from({ length: 26 }, () => tx())]) expect((await uploadRows(records)).status).toBe(422);
+    expect((await upload.POST(post("/api/transactions/upload", { records: [tx()] }, { origin: "https://evil.example" }))).status).toBe(403);
+    expect((await upload.POST(post("/api/transactions/upload", { records: [tx({ location: "x".repeat(200_000) })] }))).status).toBe(413);
+
+    const owner = await access();
+    const ownerSubject = state.subject;
+    state.subject = `viewer-${randomUUID()}`;
+    const viewer = await access();
+    await grantMembership(state.db, { workspaceId: owner.workspace.id, userId: viewer.user.id, role: "viewer", grantedBy: owner.user.id });
+    state.workspace = owner.workspace.id;
+    expect((await uploadRows([tx()])).status).toBe(403);
+    expect((await reviewQueue.GET(get("/api/review-queue"))).status).toBe(200);
+    state.subject = "";
+    expect((await uploadRows([tx()])).status).toBe(401);
+    expect((await reviewQueue.GET(get("/api/review-queue"))).status).toBe(401);
+    state.subject = ownerSubject;
+    const count = await state.db.query("SELECT count(*)::int AS n FROM transaction_facts WHERE workspace_id = $1", [owner.workspace.id]);
+    expect(count.rows[0].n).toBe(0);
+  });
+
+  it("lists Block before Review by score, leaves out Clear and unscored, and follows the latest decision", async () => {
+    await createTransaction(tx({ currency: "PKR" }));
+    await decided("Clear", 0.1);
+    const review = await decided("Review", 0.6);
+    const lowBlock = await decided("Block", 0.7);
+    const highBlock = await decided("Block", 0.95);
+    const cleared = await decided("Block", 0.99);
+    await decided("Clear", 0.2, "2026-11-29T13:00:00.000Z", cleared);
+    expect(await queueIds()).toEqual({ total: 3, ids: [highBlock.source, lowBlock.source, review.source] });
+  });
+
+  it("drops a transaction once it is in a case, returns it when unlinked, and never shows another workspace's", async () => {
+    const first = await decided("Block", 0.9);
+    const second = await decided("Block", 0.8);
+    const opened = await cases.POST(post("/api/cases", { title: "Check", transactionIds: [first.id, second.id] }));
+    expect(opened.status).toBe(201);
+    const caseId = ((await opened.json()) as { case: { id: string } }).case.id;
+    expect(await queueIds()).toEqual({ total: 0, ids: [] });
+    const unlinked = await caseEvents.POST(post(`/api/cases/${caseId}/events`, { kind: "unlink", transactionId: second.id, reason: "Mistake" }), ctx(caseId));
+    expect(unlinked.status).toBeLessThan(300);
+    expect((await queueIds()).ids).toEqual([second.source]);
+    state.subject = `other-${randomUUID()}`;
+    expect(await queueIds()).toEqual({ total: 0, ids: [] });
   });
 });

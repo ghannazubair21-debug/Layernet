@@ -2,6 +2,7 @@
 // Runs the app's real database adapter against a throwaway Postgres.
 // Opt-in: npm run e2e:db-check (needs Docker). Not part of the normal suites.
 import { randomUUID } from "node:crypto";
+import { readdirSync } from "node:fs";
 import { request } from "node:http";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getDatabase, resetDatabasePoolForTests } from "../../lib/server/db/neon";
@@ -49,12 +50,9 @@ describe("throwaway database through the app's adapter", () => {
   it("applied every migration", async () => {
     await withClient(running().ownerUrl, async (client) => {
       const { rows } = await client.query("SELECT id FROM schema_migrations ORDER BY id");
-      expect(rows.map((row) => row.id)).toEqual([
-        "0001_core_identity_facts_assessments",
-        "0002_shared_rate_limits",
-        "0003_investigation_cases",
-        "0004_runtime_role",
-      ]);
+      const files = readdirSync("db/migrations").filter((name) => name.endsWith(".sql")).map((name) => name.replace(/\.sql$/, "")).sort();
+      expect(files.length).toBeGreaterThan(0);
+      expect(rows.map((row) => row.id)).toEqual(files);
     });
   });
 

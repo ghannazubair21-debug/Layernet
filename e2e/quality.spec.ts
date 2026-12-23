@@ -11,6 +11,8 @@ const PAGES = [
   { path: "/", name: "Home" },
   { path: "/dashboard", name: "Dashboard" },
   { path: "/analysis", name: "Analysis" },
+  { path: "/upload", name: "Upload CSV" },
+  { path: "/review-queue", name: "Review queue" },
   { path: "/history", name: "History" },
   { path: "/analytics", name: "Analytics" },
   { path: "/benchmark", name: "Benchmark" },

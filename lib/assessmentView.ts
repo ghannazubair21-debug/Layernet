@@ -40,6 +40,26 @@ export interface ModelUnavailable {
 export const RISK_FOR_DECISION: Record<TransactionDecision, RiskLevel> = { Clear: "Low", Review: "Medium", Block: "High" };
 export const STATUS_FOR_DECISION = { Clear: "Cleared", Review: "Reviewed", Block: "Flagged" } as const;
 
+/** Screens show at most this many earlier transactions, strongest effect first. */
+export const SHOWN_HISTORY = 5;
+
+/** The `count` earlier transactions with the strongest effect on the score, strongest first. */
+export function strongestHistory<T extends { occlusionEffect: number }>(history: readonly T[], count = SHOWN_HISTORY): T[] {
+  return [...history].sort((a, b) => Math.abs(b.occlusionEffect) - Math.abs(a.occlusionEffect)).slice(0, count);
+}
+
+/**
+ * An assessment as sent in a list: only the earlier transactions a screen can
+ * show. With all 32, a list of 500 records can pass Vercel's 4.5 MB response
+ * limit. `historyUsed` still gives the true count, and the stored assessment
+ * and GET /api/transactions/[id] keep the full evidence.
+ */
+export function forList(assessment: RiskAssessment): RiskAssessment {
+  const { explanation } = assessment;
+  if (!explanation || explanation.history.length <= SHOWN_HISTORY) return assessment;
+  return { ...assessment, explanation: { ...explanation, history: strongestHistory(explanation.history) } };
+}
+
 export const MODEL_LABEL = "Account-history Transformer";
 
 export function toAssessmentView(assessment: RiskAssessment): AssessmentView {

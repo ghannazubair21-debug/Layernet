@@ -19,6 +19,7 @@ try {
       while ($r -ne $null) { [void]$r.Fields.Update(); $r = $r.NextStoryRange }
     }
     foreach ($t in $doc.TablesOfContents) { [void]$t.Update() }
+    foreach ($t in $doc.TablesOfFigures) { [void]$t.Update() }
     $doc.Repaginate()
   }
   $pages = $doc.ComputeStatistics(2)

@@ -1,5 +1,5 @@
 import React from "react";
-import { formatScore, scoreMeaning, type AssessmentView, type ModelUnavailable } from "@/lib/assessmentView";
+import { SHOWN_HISTORY, strongestHistory, formatScore, scoreMeaning, type AssessmentView, type ModelUnavailable } from "@/lib/assessmentView";
 import { formatAmount } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +22,12 @@ export function effectInWords(value: number): string {
   if (size < 0.05) return "made almost no difference";
   const amount = size >= 2 ? "a lot" : size >= 0.5 ? "somewhat" : "a little";
   return `${value > 0 ? "raised" : "lowered"} the risk ${amount}`;
+}
+
+/** The one thing that raised the risk most, for lists. Null when nothing did or nothing was recorded. */
+export function mainReason(assessment: AssessmentView | null): string | null {
+  const top = [...(assessment?.explanation?.contributions ?? [])].sort((a, b) => b.shapley - a.shapley)[0];
+  return top && top.shapley >= 0.05 ? `${top.label} ${effectInWords(top.shapley)}` : null;
 }
 
 function hoursInWords(hours: number): string {
@@ -76,7 +82,7 @@ export default function AssessmentDetails({ assessment, currency, compact = fals
   const contributions = explanation ? [...explanation.contributions].sort((a, b) => Math.abs(b.shapley) - Math.abs(a.shapley)) : [];
   const maxContribution = explanation ? Math.max(...contributions.map((c) => Math.abs(c.shapley)), 1e-9) : 0;
   const topHistory = explanation
-    ? [...explanation.history].sort((a, b) => Math.abs(b.occlusionEffect) - Math.abs(a.occlusionEffect)).slice(0, compact ? 3 : 5)
+    ? strongestHistory(explanation.history, compact ? 3 : SHOWN_HISTORY)
     : [];
   const maxHistory = Math.max(...topHistory.map((h) => Math.abs(h.occlusionEffect)), 1e-9);
 

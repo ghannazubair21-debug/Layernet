@@ -216,6 +216,7 @@ The UI still uses browser-local history. Wiring it to these APIs, and the legacy
 - `risk_assessments_model_explained` (NOT VALID): a model assessment must have an explanation.
 - `risk_assessments_no_new_rules` (NOT VALID): a rules assessment is accepted only with `legacy_import = true`. The rules baseline no longer produces assessments.
 - Both constraints are `NOT VALID`, so existing rows (historical rules scores) are not re-checked and stay untouched; new rows are checked.
+- **Defect found in Production on 2026-12-22, fixed in PR #44.** The application contract had the same rule but also applied it when reading, so one old rules score made the transaction list fail with 422 for its workspace (History, Dashboard and Analytics) from the release of PR #31 on. Rows are now read with `StoredRiskAssessmentSchema`, and only writes use the stricter `RiskAssessmentSchema`. The tests had missed it because every test database was new.
 - A transaction the model cannot score is stored as a fact with no assessment; the API reports `modelStatus: {status: "unavailable", reasons}` for it.
 
 ## Update — 2026-12-13 (invitations and member management, migration 0006)
@@ -250,3 +251,19 @@ Milestone B step B2 (`docs/MILESTONE_B_PLAN_v1.md` §3; planned there as "migrat
 - All use `beginRecordsRequest`: server-side permission in the selected workspace, origin check and shared write limits on writes, size-limited JSON bodies, `Cache-Control: no-store`. Another workspace's member or invitation is 404.
 - **A user with no workspace** (left or removed everywhere) now gets a new personal workspace on their next request, as on first sign-in (`resolveAccess`), instead of a 403 on everything. Without this they could not accept a new invitation.
 - Tests: `app/api/__tests__/members.routes.test.ts` (permission matrix, isolation, guards, validation, single use, token never in a later response, the console or audit events) and `lib/server/auth/__tests__/access.test.ts`.
+
+## Update — 2026-12-22 (CSV upload and review queue, migration 0007; branch `feat/csv-upload-review-queue`, not merged)
+
+**Migration 0007 (`db/migrations/0007_csv_upload_provenance.sql`) was applied to the Production database on 2026-12-22**, by owner approval, before the merge of PR #44. A Neon snapshot was made first. Row counts and fingerprints of all other tables were identical before and after. Neon does not support schema-only branches for this project, so the rehearsal ran on a local Postgres 18.7 whose structure was compared with Production and was identical. It widens one CHECK so `transaction_facts.provenance_kind` also accepts `csv-upload`. No row, column, grant or other constraint changes, and the code now in production keeps working after it. Code from before PR #44 cannot read a `csv-upload` row: its transaction list fails with 422 for that workspace. So never roll back past PR #44 once such a row exists; correct forward instead. Preview deployments cannot write such a row: `LAYERNET_DATABASE_URL` is set for Production only (checked in the Vercel settings on 2026-12-23), so previews refuse every database request. Merging first would make every upload fail with a constraint error (nothing would be saved wrongly; the whole batch rolls back).
+
+| Method + path | Who | Notes |
+|---|---|---|
+| POST `/api/transactions/upload` | `transaction.create` and `assessment.create` (analyst and above) | `{records: [...]}`, at most 25 rows and 128 KiB; one result per row: `scored`, `unscored` with reasons, `duplicate`, `rejected` with reasons |
+| GET `/api/review-queue` | `transaction.read`, `assessment.read`, `case.read` (everyone) | `{items, total}`; at most 100 items |
+
+- Both use `beginRecordsRequest`, so session, workspace, permission, origin and write-limit checks are the shared ones.
+- **Upload.** The browser reads the file (1 MB and 1,000 rows at most) and sends batches of 25. The server validates every row again with the schema used for a manually entered transaction, so a request cannot set a score, decision or provenance. Rows are stored first, then scored oldest first by the deployed Transformer. Facts, assessments and one `data.imported` audit event (counts only) are written in one database transaction per batch.
+- **Why 25 rows.** With the real model a batch of 100 rows took 11 to 23 seconds on the development laptop, too close to the 30-second limit of a write lease.
+- **Not scored means no score.** Other currencies, transaction types or channels, and rows without an account, are saved and listed with the reason. Nothing is converted or guessed.
+- **Queue.** A query over existing records, with nothing extra stored: the latest primary assessment says Review or Block and the transaction is in no case. Block first, then the highest score; old rules scores use another scale and come last.
+- **Known limits.** (1) An analyst can take an item out of the queue only by putting it in a case; closing a case needs a lead. (2) Uploading older rows later does not rescore newer transactions already saved, so upload files in time order. (3) Batches that succeeded stay saved if a later one fails; sending the file again skips them as duplicates.

@@ -75,3 +75,33 @@ Validated: Vitest 350/350, `tsc` and eslint clean, Playwright 38/38 (the two res
 | Product ML model | ⛔ Not integrated (no satisfiable contract; B1, B2 open) | Dataset and target-entity decisions |
 
 **Verdict:** suitable for continued private use by the owner's workspace. **Public production: NO-GO** until at least the Clerk production instance, D5, and the owner-credential cleanup are resolved.
+
+## 5. Update 2026-12-23: load and Lighthouse on the version of PR #44
+
+Setup: production build and `next start` on one laptop (Ryzen 5 7430U, 7.4 GB), throwaway local Postgres, separate Clerk test app, one signed-in admin, 620 made-up records in 12 accounts. For the measurement only, a temporary copy of the code allowed the local test database in a production build; the repository still refuses it. Times include Clerk's session check but no internet or Neon delay, so they are not production figures.
+
+| Request | n | At once | p50 | p95 | Rate |
+|---|---:|---:|---:|---:|---:|
+| `POST /api/transactions` (scored) | 20 | 1 | 350 ms | 595 ms | 2.8/s |
+| `POST /api/transactions/upload`, 25 rows (scored) | 24 | 1 | 2.9 s | 3.2 s | 0.4/s |
+| `GET /api/transactions?limit=500` | 20 | 1 | 249 ms | 306 ms | 4.0/s |
+| `GET /api/transactions?limit=500` | 60 | 10 | 1.5 s | 3.5 s | 6.2/s |
+| `GET /api/review-queue` | 100 | 10 | 398 ms | 543 ms | 26/s |
+| `GET /api/workspace` | 100 | 10 | 78 ms | 94 ms | 127/s |
+| `GET /api/cases` (no cases stored) | 100 | 10 | 76 ms | 102 ms | 124/s |
+
+All requests succeeded. This was a short test from one browser, not a stress test.
+
+**Defect found and fixed.** The 500-record list was 3.4 MB. With 32 earlier transactions per record and 36-character IDs it would reach about 4.5 MB, the response limit of a Vercel function, and History, Dashboard and Analytics would stop loading. Lists now send only the five strongest earlier transactions, the most any screen shows (`forList` in `lib/assessmentView.ts`): 2.1 MB for the same data. The stored assessment and `GET /api/transactions/[id]` keep the full evidence.
+
+Lighthouse 13.9.1, signed in, one run per cell:
+
+| Page | Performance desktop / mobile | Accessibility | Best practices | SEO |
+|---|---:|---:|---:|---:|
+| `/` | 100 / 93 | 100 | 77 | 100 |
+| `/dashboard` | 95 / 91 | 100 | 77 | 100 |
+| `/history` | 92 / 84 | 100 | 77 | 100 |
+| `/review-queue` | 89 / 96 | 100 | 77 | 100 |
+| `/upload` | 100 / 95 | 100 | 77 | 100 |
+
+Best practices loses points for third-party cookies and browser issues; Clerk's development sign-in sets cookies from its own domain. Layout shift on desktop is above the 0.1 guideline on History (0.177) and Dashboard (0.132), when saved records replace the loading placeholder. Not changed.

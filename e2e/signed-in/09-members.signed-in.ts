@@ -11,6 +11,12 @@ import { api, expect, open, sharedWorkspaceId, test, userIdOf } from "./helpers"
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 async function seriousViolations(page: Page) {
+  // A colour scheme change without a reload fades colours for 0.2 s; scan the settled page, not the fade.
+  await page.evaluate(async () => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const finite = document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity);
+    await Promise.all(finite.map((a) => a.finished.catch(() => undefined)));
+  });
   const result = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   return result.violations
     .filter((v) => v.impact === "serious" || v.impact === "critical")

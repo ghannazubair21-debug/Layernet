@@ -15,6 +15,7 @@ import {
   AuditEventSchema,
   MembershipSchema,
   RiskAssessmentSchema,
+  StoredRiskAssessmentSchema,
   RoleSchema,
   TransactionFactSchema,
   UserSchema,
@@ -306,7 +307,7 @@ export async function getTransactionFact(db: Database, workspaceId: string, id: 
 // ---------------------------------------------------------------------------
 
 function toRiskAssessment(row: Row): RiskAssessment {
-  return RiskAssessmentSchema.parse({
+  return StoredRiskAssessmentSchema.parse({
     id: row.id,
     workspaceId: row.workspace_id,
     transactionId: row.transaction_id,
@@ -366,6 +367,14 @@ export interface TransactionWithAssessment {
   latestPrimaryAssessment: RiskAssessment | null;
 }
 
+function toTransactionWithAssessment(row: Row): TransactionWithAssessment {
+  const assessment = json(row.assessment) as Row | null;
+  return {
+    fact: toTransactionFact(json(row.fact) as Row),
+    latestPrimaryAssessment: assessment ? toRiskAssessment(assessment) : null,
+  };
+}
+
 /** Most recent transactions of a workspace, each with its latest primary assessment. */
 export async function listRecentTransactions(
   db: Database,
@@ -387,13 +396,42 @@ export async function listRecentTransactions(
      LIMIT $2`,
     [workspaceId, limit],
   );
-  return rows.map((row) => {
-    const assessment = json(row.assessment) as Row | null;
-    return {
-      fact: toTransactionFact(json(row.fact) as Row),
-      latestPrimaryAssessment: assessment ? toRiskAssessment(assessment) : null,
-    };
-  });
+  return rows.map(toTransactionWithAssessment);
+}
+
+export const REVIEW_QUEUE_LIMIT = 100;
+
+/**
+ * The review queue: transactions whose latest primary assessment says Review
+ * or Block and that are in no case yet. A view over existing records, so
+ * nothing extra is stored: linking a transaction to a case takes it out and
+ * unlinking it puts it back. Block first, then the highest score; historical
+ * rules scores use another scale, so they come after model scores.
+ * `total` also counts what did not fit in `items`.
+ */
+export async function listReviewQueue(
+  db: Database,
+  workspaceId: string,
+  limit = REVIEW_QUEUE_LIMIT,
+): Promise<{ items: TransactionWithAssessment[]; total: number }> {
+  const { rows } = await db.query(
+    `SELECT to_jsonb(f) AS fact, to_jsonb(a) AS assessment, count(*) OVER ()::int AS total
+     FROM transaction_facts f
+     JOIN LATERAL (
+       SELECT * FROM risk_assessments r
+       WHERE r.workspace_id = f.workspace_id AND r.transaction_id = f.id AND r.mode = 'primary'
+       ORDER BY r.recorded_at DESC, r.id
+       LIMIT 1
+     ) a ON a.decision IN ('Review', 'Block')
+     WHERE f.workspace_id = $1
+       AND NOT EXISTS (
+         SELECT 1 FROM case_transactions c WHERE c.workspace_id = f.workspace_id AND c.transaction_id = f.id
+       )
+     ORDER BY (a.decision = 'Block') DESC, (a.assessor_kind = 'model') DESC, a.score DESC, f.event_time DESC, f.id
+     LIMIT $2`,
+    [workspaceId, Math.min(Math.max(Math.trunc(limit), 1), 500)],
+  );
+  return { items: rows.map(toTransactionWithAssessment), total: rows.length ? num(rows[0].total) : 0 };
 }
 
 // ---------------------------------------------------------------------------

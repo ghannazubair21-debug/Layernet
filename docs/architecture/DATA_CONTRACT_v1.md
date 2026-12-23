@@ -131,3 +131,9 @@ No database, schema migration, server repository, CRUD API, authentication, case
 ## 9. Update — 2026-11-28 (appended; sections above unchanged)
 
 D1 is now implemented as a schema and server repository layer on Neon Postgres (Free plan): see [`DATABASE.md`](./DATABASE.md). Investigation cases, the import UI, authentication and the API routes are still not implemented, and the running app still uses browser-local history. §8 above describes the state on 2026-11-27.
+
+## 10. Update — 2026-12-22 (appended; branch `feat/csv-upload-review-queue`, not merged)
+
+- **New provenance kind `csv-upload`:** `{kind, uploadedBy, uploadBatchId}`. It is separate from `legacy-local-import` because uploaded rows are new transactions: they must have a currency and are scored by the deployed model, never given a score from the file.
+- **Permission:** upload uses the existing `transaction.create` and `assessment.create` (analyst and above). `data.import` (admin) still covers only the legacy browser history. No role gained a permission.
+- Account and device references are pseudonymized as for manual entry (D4).

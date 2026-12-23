@@ -6,6 +6,7 @@ import {
   InvestigationCaseSchema,
   PERMISSIONS,
   RiskAssessmentSchema,
+  StoredRiskAssessmentSchema,
   ROLES,
   TransactionFactSchema,
   canTransitionCase,
@@ -145,6 +146,13 @@ describe("RiskAssessment", () => {
     expect(RiskAssessmentSchema.safeParse(assessment({ legacyImport: false })).success).toBe(false);
     expect(RiskAssessmentSchema.safeParse(modelAssessment({ explanation: null })).success).toBe(false);
     expect(RiskAssessmentSchema.safeParse(assessment({ explanation: EXPLANATION })).success).toBe(false);
+  });
+
+  it("still reads rules assessments stored before the model release, with every other check", () => {
+    expect(StoredRiskAssessmentSchema.safeParse(assessment({ legacyImport: false })).success).toBe(true);
+    expect(StoredRiskAssessmentSchema.safeParse(assessment({ legacyImport: false, explanation: EXPLANATION })).success).toBe(false);
+    expect(StoredRiskAssessmentSchema.safeParse(assessment({ legacyImport: false, score: 101 })).success).toBe(false);
+    expect(StoredRiskAssessmentSchema.safeParse(modelAssessment({ explanation: null })).success).toBe(false);
   });
 
   it("never lets the rules baseline claim to be a model score or probability", () => {

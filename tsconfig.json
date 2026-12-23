@@ -35,5 +35,5 @@
     "vitest.setup.ts",
     "playwright.config.ts"
   ],
-  "exclude": ["node_modules", "e2e", "ml/artifacts"]
+  "exclude": ["node_modules", "e2e", "report", "ml/artifacts"]
 }

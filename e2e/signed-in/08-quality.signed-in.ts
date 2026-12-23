@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { api, expect, open, openCase, saveTransaction, test, unique } from "./helpers";
 
-const PAGES = ["/", "/dashboard", "/analysis", "/history", "/analytics", "/benchmark", "/cases", "/settings", "/health"];
+const PAGES = ["/", "/dashboard", "/analysis", "/upload", "/review-queue", "/history", "/analytics", "/benchmark", "/cases", "/settings", "/health"];
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 function watch(page: Page) {
@@ -39,6 +39,8 @@ for (const path of PAGES) {
     const page = await as("lead");
     await saveTransaction(page);
     await checkPage(page, path);
+    // Signed-in records live in the workspace, so these pages must not say otherwise.
+    if (path === "/dashboard" || path === "/analytics") await expect(page.getByRole("main")).not.toContainText("this browser");
   });
 }
 
