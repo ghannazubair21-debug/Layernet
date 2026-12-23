@@ -88,9 +88,10 @@ The percentage is the number of completed items divided by all items listed for 
 | Completed | R-10 to R-15, Sparkov study and additional evaluation | `docs/PROJECT_PHASE_MAP_v1.md` | - |
 | Completed | Open questions Q2, Q3, Q4 (and Q6 for Sparkov only) | `ml/reports/open-question-diagnostics-v1.md` | - |
 | Completed | Evidence hashes checked: 55 match, 0 mismatch, 18 recorded only | `ml/research/tools/verify_evidence.py` | - |
-| Pending | R-16 stays PARTIAL: aborted attempt, interval includes zero | RD-06 | None for the FYP; a repeat would be a new experiment |
-| Pending | Q1 (more seeds) and Q7 (attention analysis) | `ml/research/OPEN_RESEARCH_QUESTIONS.md` | Optional; each needs a preregistration |
-| Blocked | R-17, P-6 and Q5 | DR-03 | Qualified dataset that no experiment has seen |
+| Completed | Repeat of the R-16 question with 30 new seeds (R-16 itself stays PARTIAL, RD-06) | `ml/reports/paysim-sgd-seeds-v2.md` | - |
+| Completed | Q1 (more seeds) and Q7 (attention analysis) | `ml/reports/paysim-sgd-seeds-v2.md`, `ml/reports/paysim-transformer-attention-v1.md` | - |
+| Completed | R-17 and P-6 on the Handbook simulator | `ml/reports/handbook-account-transformer-v1.md` | - |
+| Blocked | Q5: real data with entity history | `ml/research/OPEN_RESEARCH_QUESTIONS.md` | A suitable real dataset |
 
 ### 6. Testing and Validation
 

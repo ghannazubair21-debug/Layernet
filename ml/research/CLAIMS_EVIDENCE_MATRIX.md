@@ -23,6 +23,9 @@ Wording rule: a claim may be used only in the exact scope written here. Last rev
 | C13 | On the same PaySim split, recipient history raises the test AP of the SGD model (0.0364 → 0.0999, mean of 30 new seeds). | EXP-PS-SGDSEEDS-v2 | +0.064; 97.5% intervals 0.046 to 0.081 (seeds) and 0.034 to 0.143 (test days) | Test period used before; synthetic; one split | SUPPORTED (this split only; not on unseen data) |
 | C14 | On the same split, the Transformer has a higher test AP than the history-enabled SGD model. | EXP-PS-SGDSEEDS-v2 | +0.046; 97.5% intervals 0.030 to 0.062 (seeds) and 0.029 to 0.073 (test days) | As C13; three Transformer seeds; linear comparator, unstable over seeds | SUPPORTED (this split only). Not a claim about stronger models |
 | C15 | Attention weights explain the PaySim Transformer's decisions. | EXP-PS-ATTN-v1 | Median rank correlation with the effect of hiding a bucket: 0.41 to 0.51 | Descriptive | **UNSUPPORTED** (agrees only partly) |
+| C16 | On simulated card data from a second simulator, unused before, account history raises the Transformer's test AP (0.259 → 0.331). | EXP-HB-ACCT-v1 | +0.071; 95% intervals 0.067 to 0.076 (seeds) and 0.046 to 0.100 (customers) | Synthetic; one fraud rule favours history; one time split | SUPPORTED (simulated data only) |
+| C17 | The Transformer outperforms XGBoost on that data. | EXP-HB-ACCT-v1 | +0.009; seed interval −0.003 to 0.021 | As C16 | **UNSUPPORTED** (not established) |
+| C18 | The live LayerNet model works on card data from another source. | EXP-HB-ACCT-v1 | AP 0.018 at a base rate of 0.009; nothing flagged | No channel in that data, which lowers the scores | **UNSUPPORTED** (evidence against it) |
 
 ## Product claims
 

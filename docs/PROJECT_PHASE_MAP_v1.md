@@ -48,7 +48,7 @@ COMPLETE: deliverables exist and evidence was checked. PARTIAL: some deliverable
 | R-14 | Row-level prediction export | COMPLETE | `paysim-temporal-prediction-export-v1.md`, export manifest, `test_paysim_prediction_export.py` | No standalone test log |
 | R-15 | Evidence consolidation | COMPLETE | `research-findings-v1.md`, `research-evidence-inventory-v1.md`, `thesis-writing-notes-v1.md` | — |
 | R-16 | History ablation | PARTIAL | Three artifact folders, D-001 to D-003; paired interval includes zero. Replay folder hash 4/6: `results.md` and `thesis-notes.md` have no recorded hash | Stays PARTIAL (RD-06). A rerun would be a new preregistered experiment |
-| R-17 | Temporal robustness replication | BLOCKED | Every PaySim period is already exposed; CreditTransAct not qualified | Qualified unexposed dataset (B2/M1) |
+| R-17 | Temporal robustness replication | COMPLETE (2026-12-23; was BLOCKED) | `ml/reports/handbook-account-transformer-v1.md`: the history finding repeated on an unused simulated dataset | Real data (Q5) |
 | P2-1 | Transformer seed replication (outside the sequence) | COMPLETE | `paysim-transformer-seeds-v1`, hash 3/3; D-005; interval includes zero | — |
 
 R-12 depended on R-9, R-10 and R-11. The owner's R-12 prompt (2026-10-04) lists them as complete, and their outputs are in `45dd436`.
@@ -66,7 +66,7 @@ Every merged PR from #5 to #23 shows no failed check.
 | P-3 | Legacy import and frontend integration | COMPLETE | PRs #14, #17; signed-in import test PR #25 | — |
 | P-4 | Authenticated Gemini | COMPLETE | PRs #18, #19 | Owner's free-tier billing check |
 | P-5 | ML verification **and Transformer integration** | COMPLETE (2026-12-13 update; was PARTIAL) | PRs #20, #23 (verification); PRs #31–#33 (Sparkov account-history Transformer, only scoring engine, contract v2) | Model scores only USD Purchase transactions on Web, POS or no channel; trained and evaluated on synthetic data only |
-| P-6 | Research and training when qualified | BLOCKED | Same gate as R-17 | Qualified dataset |
+| P-6 | Research and training when qualified | COMPLETE (2026-12-23; was BLOCKED) | Same study as R-17. The live model was not replaced | Real data (Q5) |
 | P-7 | Complete system QA and E2E | COMPLETE (signed-in suite local only) | PR #21, `docs/qa/PHASE7_QA_REPORT_v1.md`; PR #25: `npm run e2e:signed-in`, 51 tests at PR #25 (56 with the members spec, 2026-12-14), five users, throwaway local Postgres and a separate Clerk test app | Signed-in suite does not run in CI (would need secrets in this public repository; owner decision) |
 | P-8 | Performance, deployment, production readiness | PARTIAL | PR #22, `docs/architecture/PERFORMANCE_AND_READINESS_v1.md` | Performance done; public production is NO-GO |
 
@@ -91,7 +91,7 @@ Every merged PR from #5 to #23 shows no failed check.
 
 1. ~~P-7 remainder: signed-in E2E~~ Done in PR #25 with a throwaway local Postgres and a separate Clerk test app instead of a Neon test branch.
 2. P-8 owner items: Clerk production instance, D5, owner `DATABASE_URL` in Production, deploy-on-merge, monitoring, backups.
-3. R-17 / P-6 gate: owner chooses a dataset; qualify provenance, chronology, labels and leakage; then preregister; then run. Each step needs approval.
+3. ~~R-17 / P-6 gate~~ Done on 2026-12-23 with the Handbook simulator (DR-03).
 4. P-5 remainder: integration, only if an input contract becomes satisfiable.
 5. Plan 9: final acceptance and thesis.
 
@@ -131,6 +131,6 @@ Items 1 and 2 do not depend on item 3. R-9 to R-15 need no rework.
 |---|---|---|
 | CSV upload and review queue | Built and tested on the branch | `docs/architecture/DATABASE.md` (2026-12-22). Release needs owner approval to apply migration 0007 and to merge |
 | Open research questions Q2 to Q4 | Answered from saved artifacts | `ml/reports/open-question-diagnostics-v1.md` |
-| R-16 | Stays PARTIAL (RD-06) | The same question was answered on Sparkov by the no-history arm; the PaySim run itself was not repeated |
-| R-17, P-6 | BLOCKED | No qualified unseen dataset (DR-03, owner decision) |
+| R-16 | Stays PARTIAL (RD-06) | Repeated on 2026-12-23 with 30 new seeds as a new experiment: history helps on this split (`ml/reports/paysim-sgd-seeds-v2.md`) |
+| R-17, P-6 | Completed 2026-12-23 (DR-03 decided the same day) | `ml/reports/handbook-account-transformer-v1.md` |
 | Future scope | Written, nothing built | `docs/FUTURE_SCOPE_v1.md`, thesis Section 6.3 |
