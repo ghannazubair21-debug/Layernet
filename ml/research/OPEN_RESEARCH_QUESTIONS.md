@@ -12,14 +12,14 @@ Questions raised by the evidence, not answered by it. Each states what would ans
 | Q6 | Are the models' scores calibratable to usable probabilities, and at what alert volume? | Product integration (`MODEL_SERVING_CONTRACT_v1.md`) | Calibration on validation (Platt/isotonic), reported on test with reliability curves | A product-relevant dataset first |
 | Q7 | What does the PaySim Transformer attend to? | Interpretability for the paper | Attention/ablation analysis by history position | Saved models (available) |
 
-## Answers so far (2026-12-22)
+## Answers so far (2026-12-23)
 
 | # | State | Answer | Evidence |
 |---|---|---|---|
-| Q1 | Open | Needs a preregistration and more seeds | none |
+| Q1 | Answered for the PaySim split | Yes: +0.046 AP over 30 new SGD seeds; the 97.5% intervals over seeds (0.030 to 0.062) and over test days (0.029 to 0.073) both exclude zero. Used, simulated test period; linear comparator | `ml/reports/paysim-sgd-seeds-v2.md` |
 | Q2 | Answered | Different models that rank the test rows in the same order; not a copied file | `ml/reports/open-question-diagnostics-v1.md` |
 | Q3 | Answered (descriptive) | All seeds find the same simulator pattern: no recipient history, and a transfer or a large cash-out | same |
 | Q4 | Answered | 95% intervals of about ±0.09 to 0.11 around each supervised or ensemble AP | same |
 | Q5 | Blocked | No qualified dataset (B2, DR-03) | `DATASET_REGISTER.md` |
 | Q6 | Answered for Sparkov only | Platt scores: test ECE 0.00041 on simulated data; Review threshold 3.65 alerts per 1,000. Not checked on product traffic | `ml/reports/sparkov-account-transformer-v1.md`, `ml/reports/sparkov-fyp-evaluation-v1.md` |
-| Q7 | Open | Q3 shows that the flagged frauds had no history to attend to; attention itself was not analysed | none |
+| Q7 | Answered (descriptive) | The newest history bucket matters most; history mainly removes false alarms; attention weights agree only partly with importance | `ml/reports/paysim-transformer-attention-v1.md` |
