@@ -20,6 +20,8 @@ Limits: no uninterrupted full signed-in run was possible with 7.4 GB of memory. 
 
 **Update 2026-12-23:** the live check found that History, Dashboard and Analytics fail with 422 for a workspace holding rules scores saved before migration 0005. The cause is a read check that has been in `main` since PR #31. PR #44 fixes it and adds a test with such scores. After the fix: Vitest 585/585, type check, lint and build passed, signed-in files 02, 03 and 10 passed 10/10; the other signed-in files were not repeated. The deployed site has the defect until PR #44 is merged.
 
+**Final run 2026-12-23** on the version that also limits list size (`forList`) and keeps CI failure traces. Each suite ran once and passed without a rerun: type check and lint; Vitest 586/586; Python 134 run, 1 skipped; database adapter 22/22; production build; public browser suite 60/60; signed-in suite 63/63 (one file at a time); `npm audit --omit=dev` 0. An earlier signed-in run the same day failed once in `09-members`: the accessibility scan ran during the 0.2-second colour fade after a switch to dark mode. The settled contrast is 8.2:1, and the scan now waits for the fade. Load and Lighthouse results: `docs/architecture/PERFORMANCE_AND_READINESS_v1.md` section 5.
+
 ## 2. Checklist
 
 The percentage is the number of completed items divided by all items listed for the area. It counts items; it does not weigh their size.
@@ -113,7 +115,7 @@ The percentage is the number of completed items divided by all items listed for 
 
 | Status | Item | Evidence | Remaining |
 |---|---|---|---|
-| Completed | Chapters 1 to 6 in one file, 78 PDF pages | `report/output/LayerNet_FYP_Report_Chapters1-6_2026-12-22` (.docx, .doc, .pdf) | - |
+| Completed | Chapters 1 to 6 in one file, 78 PDF pages | `report/output/LayerNet_FYP_Report_Chapters1-6_2026-12-23` (.docx, .doc, .pdf) | - |
 | Completed | Contents, lists, numbering, captions, cross-references | refreshed in Word; checked in the PDF | - |
 | Completed | All 40 references are cited | checked in the PDF | - |
 | Pending | Final read by the group and supervisor | - | Group |

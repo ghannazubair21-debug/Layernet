@@ -1,4 +1,4 @@
-# LayerNet — viva / defence notes v1 (draft, updated 2026-12-22)
+# LayerNet — viva / defence notes v1 (draft, updated 2026-12-23)
 
 For the group's preparation. Every number names its source; if a source and this file disagree, the source wins. Nothing here is a claim about real bank traffic: ULB is anonymised real card data from two days in 2013; PaySim and Sparkov are **simulated**.
 
@@ -27,6 +27,8 @@ LayerNet is a reproducible, explainable and audited **serving and investigation 
 | What did the PaySim Transformer learn? | At its threshold, something close to a short rule about the simulator: it flags frauds to a recipient with no history that are transfers, or cash-outs of at least 714,218.48. It misses all 1,564 frauds whose recipient has history. Found after the test set was opened, so descriptive only. | `ml/reports/open-question-diagnostics-v1.md` |
 | Two PaySim seeds have identical metrics. A copying error? | No. The two models have different weights but never order two test rows in opposite ways, so every ranking metric is equal. | same |
 | How sure are the ULB results? | The test split has only 74 frauds; the 95% bootstrap intervals are in the source. | same |
+| Did testing find real problems? | Yes, four late ones; Section 5.3 lists them. The most useful: old rules scores stopped History from loading on the deployed site, which no test on an empty database could show. | `docs/qa/FINAL_VERIFICATION_v1.md` |
+| How does it behave under load? | On one laptop with 620 made-up records: 500-record list 249 ms alone, 1.5 s with ten requests at once; no failed request. A short test, not a stress test. | `docs/architecture/PERFORMANCE_AND_READINESS_v1.md` §5 |
 | What would you do next? | The ordered list in Section 6.3: first learning from the outcomes of closed cases, then a user study of the explanations and drift monitoring. None of it is built. | `docs/FUTURE_SCOPE_v1.md` |
 | Security? | Clerk sessions; every API route re-checks session, workspace membership and permission on the server; origin checks; Postgres-backed rate limits; append-only audit events; database role without DDL. | `docs/architecture/` |
 | Is it in production? | It runs on Vercel and Neon for demonstration, but **public production is NO-GO** (Clerk development instance, D5 retention, owner-credential cleanup). | `PERFORMANCE_AND_READINESS_v1.md`, DR-09 |
