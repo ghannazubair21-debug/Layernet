@@ -33,8 +33,8 @@ The percentage is the number of completed items divided by all items listed for 
 | 1 | Frontend and Backend | 3 of 4 | 75% |
 | 2 | Database and APIs | 4 of 4 | 100% |
 | 3 | Machine Learning / Transformer | 4 of 4 | 100% |
-| 4 | CSV Upload and Review Queue | 4 of 5 | 80% |
-| 5 | Research and Experiments | 3 of 6 | 50% |
+| 4 | CSV Upload and Review Queue | 5 of 5 | 100% |
+| 5 | Research and Experiments | 6 of 7 | 86% |
 | 6 | Testing and Validation | 5 of 5 | 100% |
 | 7 | Security and Deployment | 3 of 6 | 50% |
 | 8 | Thesis Chapters 1 to 6 | 3 of 4 | 75% |
@@ -42,7 +42,7 @@ The percentage is the number of completed items divided by all items listed for 
 | 10 | Defence Preparation | 1 of 2 | 50% |
 | 11 | Remaining Manual / Group Tasks | 0 of 3 | 0% |
 | 12 | Future Scope | 1 of 1 | 100% |
-| | **All** | **34 of 47** | **72%** |
+| | **All** | **38 of 48** | **79%** |
 
 ### 1. Frontend and Backend
 
@@ -88,9 +88,10 @@ The percentage is the number of completed items divided by all items listed for 
 | Completed | R-10 to R-15, Sparkov study and additional evaluation | `docs/PROJECT_PHASE_MAP_v1.md` | - |
 | Completed | Open questions Q2, Q3, Q4 (and Q6 for Sparkov only) | `ml/reports/open-question-diagnostics-v1.md` | - |
 | Completed | Evidence hashes checked: 55 match, 0 mismatch, 18 recorded only | `ml/research/tools/verify_evidence.py` | - |
-| Pending | R-16 stays PARTIAL: aborted attempt, interval includes zero | RD-06 | None for the FYP; a repeat would be a new experiment |
-| Pending | Q1 (more seeds) and Q7 (attention analysis) | `ml/research/OPEN_RESEARCH_QUESTIONS.md` | Optional; each needs a preregistration |
-| Blocked | R-17, P-6 and Q5 | DR-03 | Qualified dataset that no experiment has seen |
+| Completed | Repeat of the R-16 question with 30 new seeds (R-16 itself stays PARTIAL, RD-06) | `ml/reports/paysim-sgd-seeds-v2.md` | - |
+| Completed | Q1 (more seeds) and Q7 (attention analysis) | `ml/reports/paysim-sgd-seeds-v2.md`, `ml/reports/paysim-transformer-attention-v1.md` | - |
+| Completed | R-17 and P-6 on the Handbook simulator | `ml/reports/handbook-account-transformer-v1.md` | - |
+| Blocked | Q5: real data with entity history | `ml/research/OPEN_RESEARCH_QUESTIONS.md` | A suitable real dataset |
 
 ### 6. Testing and Validation
 
